@@ -34,3 +34,22 @@ After a Solana pool enters the top 40 of Coingecko's onchain trending list, does
 - `reserve_in_usd` semantics on PumpSwap / Meteora DAMM v2 are unverified.
 - Key plan label and limits are unverified until `scripts/check_key.py` runs.
 - Data store, host and front-end stack are undecided (see docs/PLAN.md and ask the owner).
+
+## Gemini is on the team (second reviewer, every change)
+Owner's standing rule: Gemini works on this project with Claude Code. Never work alone.
+Use the `gemini-bridge` MCP (restricted to the eval folder; the owner approves every send).
+First list the bridge's tools; do not guess their names or how it takes input.
+
+When to use it:
+- Before every commit touching collector/, analysis/, scripts/, .github/ or docs/METHODOLOGY.md: send the diff for review. Typo or comment-only edits can be batched into the next review.
+- Before committing any methodology amendment: ask Gemini to attack the design (selection bias, leakage, ways the result could be an artifact).
+- After the 3 Dec gate and after the confirmation cohort is scored: ask Gemini to try to explain the result away.
+- Before submission: ask Gemini to act as a judge using the rubric in docs/HACKATHON_BRIEF.md and score each criterion.
+
+Keep it independent:
+- Send the spec or diff and the question, not your own conclusion. Ask for problems first, then compare with your own review.
+- Ask for: verdict (ship / fix first), numbered issues with file and line, severity, and what evidence would settle each.
+
+Never send: .env or any key, logs, raw Coingecko responses (redistribution terms unverified), personal data. Use schemas, synthetic fixtures or derived aggregates. Scan the packet for keys first.
+
+Disagreements: record every issue and your accept/reject reason with evidence in docs/REVIEWS.md. Neither model decides a factual dispute: settle it with a test, an onchain read, or Coingecko's written answer. If the bridge is unavailable, tell the owner and wait for OK before committing.
