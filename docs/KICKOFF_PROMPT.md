@@ -1,3 +1,5 @@
+FIRST: read docs/PRODUCT.md. Before step 1, restate in 8 lines: the reader, the four surfaces, the definition of done, what is NOT being built, and the three hardest constraints. Wait for my OK before any code.
+
 Read CLAUDE.md, docs/METHODOLOGY.md, docs/PLAN.md and docs/HACKATHON_BRIEF.md fully before doing anything.
 
 We are building Trending Autopsy as a real, working, deployed product for the Coingecko x Superteam Long Tail hackathon (Analytics, Data & Media track). Deadline 15 Dec 2026 23:59 UTC. Follow CLAUDE.md rules exactly: no keys in git, no invented numbers, pre-registration discipline.

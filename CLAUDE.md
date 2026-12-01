@@ -53,3 +53,6 @@ Keep it independent:
 Never send: .env or any key, logs, raw Coingecko responses (redistribution terms unverified), personal data. Use schemas, synthetic fixtures or derived aggregates. Scan the packet for keys first.
 
 Disagreements: record every issue and your accept/reject reason with evidence in docs/REVIEWS.md. Neither model decides a factual dispute: settle it with a test, an onchain read, or Coingecko's written answer. If the bridge is unavailable, tell the owner and wait for OK before committing.
+
+## Product direction
+Read docs/PRODUCT.md right after this file. It defines the reader, the four surfaces, the hard constraints, the definition of done and the milestones. This is a real product to ship, not a prototype.
