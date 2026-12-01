@@ -1,0 +1,71 @@
+"""Known-answer calibration. Run: python -I -m analysis.known_answer
+
+Reports, per scenario: mean bias, 95% CI coverage of the TRUE difference,
+and rejection rate (CI excludes 0). With true difference 0 the rejection
+rate is the false-positive rate. Synthetic data only.
+"""
+from __future__ import annotations
+
+import sys
+
+import numpy as np
+
+from .estimator import (cluster_bootstrap_diff, km_cumulative_incidence,
+                        set_count_matrices, unknown_as_collapsed)
+from .sim import expit, logit, simulate, true_difference
+
+
+def run_scenario(n_sets, p_c, p_t, frailty_sd=0.0, p_lost=0.0, informative=False,
+                 reps=300, n_boot=800, seed0=1000):
+    truth = true_difference(p_t, p_c, frailty_sd)
+    u = np.random.default_rng(123).normal(0, frailty_sd, 400_000) if frailty_sd > 0 else np.zeros(1)
+    truth_c = float(np.mean(expit(logit(p_c) + u)))
+    est, cover, reject = [], [], []
+    arm_c_cens, arm_c_coll = [], []
+    for r in range(reps):
+        st, lt, et, sc, lc, ec = simulate(n_sets, p_c, p_t, frailty_sd=frailty_sd,
+                                          p_lost=p_lost, informative=informative,
+                                          seed=seed0 + r)
+        mt, mc = set_count_matrices(st, lt, et, sc, lc, ec, n_sets)
+        e, lo, hi = cluster_bootstrap_diff(mt, mc, n_boot=n_boot, seed=r)
+        est.append(e)
+        cover.append(lo <= truth <= hi)
+        reject.append(lo > 0 or hi < 0)
+        # bound: lost pools counted as collapsed
+        lt2, et2 = unknown_as_collapsed(lt, et)
+        lc2, ec2 = unknown_as_collapsed(lc, ec)
+        mt2, mc2 = set_count_matrices(st, lt2, et2, sc, lc2, ec2, n_sets)
+        arm_c_cens.append(float(km_cumulative_incidence(mc.sum(0))))
+        arm_c_coll.append(float(km_cumulative_incidence(mc2.sum(0))))
+    est = np.array(est)
+    return {
+        "truth": truth,
+        "mean_est": float(est.mean()),
+        "bias": float(est.mean() - truth),
+        "coverage": float(np.mean(cover)),
+        "reject": float(np.mean(reject)),
+        "truth_control_arm": truth_c,
+        "control_arm_censor_loss": float(np.mean(arm_c_cens)),
+        "control_arm_loss_as_collapsed": float(np.mean(arm_c_coll)),
+    }
+
+
+SCENARIOS = [
+    ("null, no loss, no frailty", dict(n_sets=110, p_c=0.40, p_t=0.40)),
+    ("null, frailty sd=1.0", dict(n_sets=110, p_c=0.40, p_t=0.40, frailty_sd=1.0)),
+    ("+15 pts, no loss", dict(n_sets=110, p_c=0.40, p_t=0.55)),
+    ("+15 pts, frailty sd=1.0", dict(n_sets=110, p_c=0.40, p_t=0.55, frailty_sd=1.0)),
+    ("+15 pts, 10% random loss", dict(n_sets=110, p_c=0.40, p_t=0.55, p_lost=0.10)),
+    ("+15 pts, 10% INFORMATIVE loss", dict(n_sets=110, p_c=0.40, p_t=0.55, p_lost=0.10, informative=True)),
+    ("+8 pts, no loss (underpowered)", dict(n_sets=110, p_c=0.40, p_t=0.48)),
+    ("+15 pts, n=60 sets", dict(n_sets=60, p_c=0.40, p_t=0.55)),
+]
+
+
+if __name__ == "__main__":
+    reps = int(sys.argv[1]) if len(sys.argv) > 1 else 300
+    print(f"reps={reps}; synthetic data only")
+    print(f"{'scenario':34s} {'truth':>6s} {'bias':>7s} {'cover':>6s} {'reject':>7s} | control-arm 72h: {'true':>5s} {'censor':>7s} {'as-collapsed':>13s}")
+    for name, kw in SCENARIOS:
+        r = run_scenario(reps=reps, **kw)
+        print(f"{name:34s} {r['truth']:6.3f} {r['bias']:7.3f} {r['coverage']:6.2f} {r['reject']:7.2f} {r['truth_control_arm']:23.3f} {r['control_arm_censor_loss']:7.3f} {r['control_arm_loss_as_collapsed']:13.3f}")

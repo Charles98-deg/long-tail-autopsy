@@ -1,0 +1,9 @@
+{
+  "_note": "FROM MEMORY, UNVERIFIED: confirm every mint on Solscan before the first commit. Liquid staking tokens still to be listed (fill and verify before collection starts). Coingecko token ids are expected as solana_<mint> (unverified; check a real response).",
+  "wrapped_sol": ["So11111111111111111111111111111111111111112"],
+  "stablecoins": [
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+  ],
+  "liquid_staking": []
+}
