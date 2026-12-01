@@ -1,0 +1,16 @@
+name: rate-probe
+on: workflow_dispatch   # run manually from the Actions tab
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python scripts/rate_probe.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-sample
+          path: probe_sample.json
+          if-no-files-found: ignore

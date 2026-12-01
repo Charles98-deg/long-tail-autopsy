@@ -143,3 +143,43 @@ def test_network_error_status_zero_is_retried_then_logged(tmp_path):
     assert p.get("/networks/solana/trending_pools") is None
     assert len(calls) == 6  # 1 try + max_retries
     assert '"status": 0' in (tmp_path / "polls.jsonl").read_text()
+
+
+def test_collect_stops_at_empty_page_and_flags_schema_drift(tmp_path):
+    from collector.run_once import collect
+    good = json.dumps({"data": [DOC_EXAMPLE_POOL]}).encode()
+    empty = json.dumps({"data": []}).encode()
+    p, calls, _ = _poller(tmp_path, [(200, good), (200, good), (200, empty)])
+    rows, status = collect(p, "trending", max_pages=10)
+    assert status == 0 and len(rows) == 2 and len(calls) == 3
+    assert calls[0][2]["page"] == 1 and calls[0][2]["duration"] == "24h"
+
+    bad = copy.deepcopy(DOC_EXAMPLE_POOL)
+    del bad["attributes"]["reserve_in_usd"]
+    p2, _, _ = _poller(tmp_path / "b", [(200, json.dumps({"data": [bad]}).encode())])
+    rows, status = collect(p2, "frame")
+    assert status == 2 and rows == []
+
+    p3, _, _ = _poller(tmp_path / "c", [(404, b"")])
+    assert collect(p3, "frame")[1] == 1
+
+
+def test_pro_pacing_default_is_fast_and_keyless_is_slow(tmp_path):
+    assert Poller(tmp_path, "pro").min_interval_s == 0.25
+    assert Poller(tmp_path, "keyless").min_interval_s == 13.0
+
+
+def test_check_key_never_prints_key(capsys):
+    import importlib.util, pathlib
+    spec = importlib.util.spec_from_file_location("check_key", pathlib.Path("scripts/check_key.py"))
+    ck = importlib.util.module_from_spec(spec); spec.loader.exec_module(ck)
+    secret = "CG-SECRET-123"
+    body = json.dumps({"plan": "Analyst", "rate_limit_request_per_minute": 500,
+                       "echo": secret, "monthly_call_credit": 500000}).encode()
+    assert ck.main(lambda k: (200, body), {"COINGECKO_API_KEY": secret}) == 0
+    out = capsys.readouterr()
+    assert secret not in out.out + out.err and "Analyst" in out.out
+    assert ck.main(lambda k: (401, secret.encode()), {"COINGECKO_API_KEY": secret}) == 3
+    assert secret not in capsys.readouterr().err
+    assert ck.main(lambda k: (200, b"[]"), {"COINGECKO_API_KEY": secret}) == 4
+    assert ck.main(lambda k: (200, b"{}"), {}) == 2

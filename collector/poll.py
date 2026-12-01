@@ -59,12 +59,14 @@ class Poller:
     fetch: Fetch = default_fetch
     sleep: Callable[[float], None] = time.sleep
     max_retries: int = 5
-    min_interval_s: float = 13.0  # keyless: ~5/min ceiling -> stay under it
+    min_interval_s: float | None = None  # default: keyless 13 s (~5/min ceiling), pro 0.25 s (500 RPM)
     now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)
 
     def __post_init__(self):
         self.root = Path(self.root)
         self._last = 0.0
+        if self.min_interval_s is None:
+            self.min_interval_s = 13.0 if self.source == "keyless" else 0.25
 
     def get(self, path: str, params: dict | None = None, env=os.environ) -> dict | None:
         params = dict(params or {})
