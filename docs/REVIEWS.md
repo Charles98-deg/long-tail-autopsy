@@ -76,3 +76,117 @@ Run through the authenticated `coingecko` MCP, because sourcing `.env` in the sh
 ### Disagreements and resolution
 
 Claude C1/C8 and Gemini G3/G17/G18 agree on the constant-product caveat; neither side has checked which DEXes are constant-product. Resolve with the probe pass. Resolve C2 with a real response: one `tokens/multi` call with and without `include_inactive_source` on a pool that has gone quiet. That call is a schema probe and is excluded from the study if made before the v0.4 commit.
+
+## Review R2: v0.5 status labels and missed-poll draft (Gemini, 2026-12-02, UNCOMMITTED)
+
+Question sent: "does any label or sentence say more than the v0.4 rule supports?" Packet: `docs/PRODUCT.md` diff + `docs/METHODOLOGY_v0.5_DRAFT.md`. Gemini saw only those two files, not METHODOLOGY.md, so claims about unquoted lines were checked by Claude against the file. Gemini verdict: **fix first**. Nothing below has been applied yet; decisions marked OWNER wait for you.
+
+| ID | Gemini issue (short) | Sev | Claude decision | Evidence |
+|---|---|---|---|---|
+| R2-1 | PRODUCT says "v0.4 wins / adds no definition" but the table relies on the uncommitted missed-poll rule; open item 2 still says v0.4 L43 makes any miss Unknown | high | **Accept.** State that missed-poll rows take effect only when v0.5 is committed; until then v0.4 L43 applies | PRODUCT.md intro, precedence 5 and 6, open item 2 |
+| R2-2 | "Result on 14 Dec" conflicts with L82 ("after 72-hour outcomes complete (2026-12-14 23:59)") | high | **Partly accept.** L159 says "confirmation run once on 2026-12-14", so the label has support, but L82 and L159 disagree inside METHODOLOGY (pre-existing). OWNER: choose "Result after 14 Dec" or fix L82/L159 by dated amendment | METHODOLOGY L82, L159; already open item 4 |
+| R2-3 | Draft says L129 "already allows" a later event time and calls the change "Unknown handling and censoring only" | high | **Accept.** L129 allows one grid step, not a gap across a missed poll. Reword, and say that primary event counts and times can change for pools that were Unknown | Draft, "Consequence" and Entry 1 |
+| R2-4 | Label "No 80% drop" drops the poll-grid qualifier | med | **Accept.** OWNER: "No 80% drop seen" (4 words) | L39 "At a poll" |
+| R2-5a | L107 cited without a quote | med | **Reject.** L107 exists and says what PRODUCT says | METHODOLOGY L107 |
+| R2-5b | "Outside main group" sentence is written for w < 0.8 but the badge is also given to pools created before S | med | **Accept.** Needs its own sentence for "created before collection start" | PRODUCT table row and note below it |
+| R2-6a | "before 72h" excludes the 72h poll | med | **Accept.** Use "through the 72h poll" | L40, L42 |
+| R2-6b | A pool drop followed by a data gap is shown as Pool drop only, while L43 and L132 count it Unknown | med | **OWNER.** Display and analysis labels disagree; v0.4 is silent on display | Precedence 5 vs 6 |
+| R2-7 | Unquoted L7 date, L32, L85, L158 to L159 | low | **Reject, one wording fix.** L7 contains "(target 2026-12-05)", L158 contains "interim", L159 gives 12 Dec. L32 says "Pools already in the top 40 during burn-in", so reword "already listed in the first 24 hours" to match | METHODOLOGY L7, L32, L158, L159 |
+| R2-8 | Data gap sentences (a) and (b) read false for a miss that a later poll resolves; "entry -> latest" uses an arrow while PRODUCT bans arrows | low-med | **Accept (a, b) with R2-1**: they fire only when no later poll succeeds. OWNER: arrow is your own approved wording; keep it, or write "from X to Y". Preview raw pair is already open item 5 | PRODUCT link-preview bullet |
+| R2-9 | "last valid reading" is undefined when L is valid and T is missing; "pooled over arms" is not in L132 | low | **Accept.** Define a valid reading as a poll where both L and T are valid; mark the pooled reporting as a new v0.5 rule | Draft Entry 1 |
+
+Disagreements: none that need a test. R2-2 and R2-6b need an owner decision, not evidence.
+
+### R2 owner decisions, applied 2026-12-02 (uncommitted)
+
+- R2-2: label is "Result after 14 Dec". L82 and L159 resolved in favour of L82; scoring run 2026-12-15 00:00 to 06:00 UTC (draft Entry 2). PRODUCT.md lines on the scoring date follow.
+- R2-6b: Data gap now ranks above Pool drop only when no later valid reading exists; sentence "A pool drop was seen at [time UTC], then no data."
+- R2-4: label is "No 80% drop seen".
+- R2-8: link preview reads "Liquidity from $X at entry to $Y now.", no arrow. The design research wireframe still shows the old arrow text; that doc was not edited.
+- R2-1, R2-3, R2-5b, R2-6a, R2-7, R2-9: accepted fixes applied (provisional-rule sentence, consequence wording, pre-collection-start sentence, "through the 72h poll", L32 wording, valid-reading definition).
+
+## Review R3: re-review of R2 fixes (Gemini, 2026-12-02, UNCOMMITTED)
+
+Question sent: "is anything still inconsistent with METHODOLOGY v0.4 or the v0.5 draft?" Packet: PRODUCT.md diff, the v0.5 draft, and a copy of METHODOLOGY.md (unchanged vs HEAD). Gemini verdict: **fix first**. No R3 fix has been applied; decisions marked OWNER wait for you. Claude checked each claim against the files.
+
+| ID | Gemini issue (short) | Sev | Claude decision | Evidence |
+|---|---|---|---|---|
+| R3-1 | Hard-constraints bullet still says status "pending confirmation scoring"; the table says "Result after 14 Dec" | high | **Accept.** My R2 edit changed that line's date but not its label | PRODUCT.md line 35 |
+| R3-2 | Ledger item says other statuses appear "for the discovery cohort only", but Not in study and Result after 14 Dec show for other pools | high | **Accept.** Reword to "outcome statuses, discovery cohort only" | PRODUCT.md line 24 |
+| R3-3 | Not in study omits two L85 rules (age at t0 at most 48 h; composition fields non-missing); "pre-S pools take the badge, not Not in study" overrides ineligibility | high | **Accept.** Add both rules; a pre-S pool that fails any other L85 rule is Not in study | METHODOLOGY L85, L107 |
+| R3-4 | A pool under 72h with a missed poll shows Data gap before any later poll can exist | high | **OWNER.** Options: (a) show "72h not complete" and a gap in the liquidity line until the next poll, or (b) "Data gap so far". Not decided by v0.4 or the draft | Precedence 5 vs 7 |
+| R3-5 | Cause (c) covers T = 0 only when L is above 20%; T = 0 with L at or below 20% is unaddressed (L45 sentence 1 calls it invalid, but T = 0 also satisfies the collapse test) | med | **Accept as a v0.4 gap, OWNER.** It affects the primary outcome, so decide by dated amendment before data | METHODOLOGY L40, L45 |
+| R3-6 | Table hard-codes w below 0.8, top 40 and the 24h list; L95 can switch the w cutoff to 0.5, the list to 6h or 1h, or top 100 | med | **Accept.** Parameterise by the rung chosen at the 3 Dec gate | METHODOLOGY L95 |
+| R3-7 | Badge "added to whatever status shows" also lands on Tracking and Not in study | med | **OWNER.** w is allowed during the blackout (L7), so the badge could show on Tracking; confirm | PRODUCT.md badge line |
+| R3-8 | Draft says L39 to L42 "not touched", but "valid reading = L and T both valid" could suppress a pool drop seen when L is valid and T is missing | med | **Accept.** State that pool drop and the badge use L-valid polls whatever T is; cite L67 `l_status`/`t_status`; correct the L45 citation for L | Draft Entry 1 |
+| R3-9 | The fixed scoring window 15 Dec 00:00 to 06:00 could precede outcome completion if S shifts under L83 | med | **Mostly moot.** L83 says a start after 2026-12-02 18:00 does not push confirmation dates, and it is now past 18:00 UTC. UNVERIFIED until S is recorded in the Changelog; if S is at or before 18:00, revisit | METHODOLOGY L83 |
+| R3-10a | "72h not complete" vs "72h read" leaves a gap between 72h elapsing and the +72h sweep running | low | **Accept.** Reword to "72h poll not yet read" | Precedence 7 |
+| R3-10b | "v0.4 measures only pool L and token total T" overstates (it also stores B, Q, OHLCV, events) | low | **Accept.** Scope it to "the status rules use only pool L and token total T" | PRODUCT.md section intro |
+| R3-10c | METHODOLOGY L11 still says "Data by Coingecko API" while PRODUCT says "Powered by Coingecko" | low | **OWNER.** Already raised on 2 Dec; METHODOLOGY needs a dated changelog line, not a silent edit | METHODOLOGY L11 |
+
+Disagreements: none that need a test. R3-4, R3-5, R3-7 and R3-10c need an owner decision.
+
+### R3 fixes applied 2026-12-02 (uncommitted)
+
+R3-1, R3-2, R3-3, R3-6, R3-8, R3-10a, R3-10b applied as accepted. Owner answers: R3-4 a pool under 72h with a missed poll shows "72h not complete" with a gap in the line (Data gap only after the 72h poll time has passed); R3-5 draft Entry 3 (T = 0 with L <= 0.20 x L(t0) counts as token collapse, with a count and a re-run without them); R3-7 the Outside main group badge shows during the blackout (not on Not in study); R3-10c draft Entry 4 (attribution "Powered by Coingecko", supersedes L11). R3-9 left as moot, UNVERIFIED until S is recorded.
+
+## Review R4: final pass on the full diff (Gemini, 2026-12-02, UNCOMMITTED)
+
+Question sent: "is anything still inconsistent with METHODOLOGY v0.4 or the v0.5 draft?" Packet: full diff of `.gitignore`, `CLAUDE.md` and `docs/PRODUCT.md`, the v0.5 draft, and a copy of METHODOLOGY.md (unchanged vs HEAD). Gemini verdict: **fix first**, with 2 high issues. Stopping rule: R4 is the last Gemini pass; medium and low issues stay open and are not fixed. The two high issues are not covered by the stopping rule, so nothing was changed and the work is **not ready to commit**.
+
+| ID | Gemini issue (short) | Sev | Claude decision | Evidence |
+|---|---|---|---|---|
+| R4-1 | Draft Entry 1 says the "Outside main group" badge "needs only a valid L, whatever T is", but the badge comes from w at entry (needs T(t0)) or from creation before S, not from later polls | high | **Accept (my error).** Proposed fix: say the badge is fixed at t0 from w and creation time, and only the pool drop (L39) uses later L-only readings | Draft Entry 1; METHODOLOGY L44, L85 |
+| R4-2 | Precedence 2 says "Fails an L85 rule other than created after S" and omits the L32 burn-in exclusion, which the Not in study row already lists | high | **Accept (my error).** Proposed fix: "Fails an L85 rule other than 'created after S', or was in the top 40 during burn-in (L32)" | PRODUCT.md precedence 2 vs Not in study row |
+| R4-3 | Data gap (precedence 5) can fire after t0 + 72h but before the +72h grid poll has run, so a pool may flip briefly | med | **OPEN.** Tie the trigger to the +72h poll having been attempted, or to a lateness cutoff (L55, L67) | PRODUCT.md precedence 5 vs 7 |
+| R4-4 | CLAUDE.md and PRODUCT.md treat "Powered by Coingecko" as in force while METHODOLOGY L11 still says "Data by Coingecko API" and the supersession is only a draft entry | med | **OPEN.** Owner decided on 2 Dec; the file wording should say "METHODOLOGY L11 follows with v0.5 Entry 4". Clause 4.4 is still unchecked against the Terms page | CLAUDE.md rule 4; PRODUCT.md; draft Entry 4 |
+| R4-5 | PRODUCT.md says public v0 shows "only Tracking" in some places and Tracking plus the badge in others | low | **OPEN.** Align the wording | PRODUCT.md lines on the blackout |
+| R4-6 | Entry 3 "re-runs the primary result without them" can mean dropping those events or treating T = 0 as missing (the v0.4 rule) | low | **OPEN, OWNER.** Say which | Draft Entry 3 |
+| R4-7 | Events entering after 2026-12-11 23:59 (or before discovery starts on 2026-12-03 12:00) belong to neither cohort in L81 to L82, and PRODUCT.md precedence has no rule for them | low | **OPEN, OWNER.** Gemini rates it low; Claude sees a real v0.4 gap. Needs a status rule or a dated amendment | METHODOLOGY L81, L82 |
+
+Disagreements: none that need a test.
+
+## Review R5: changed hunks only, R4 fixes (Gemini, 2026-12-02, UNCOMMITTED)
+
+Question sent: "do these hunks fix R4-1 and R4-2 without contradicting METHODOLOGY v0.4 or the v0.5 draft?" Packet: `changed_hunks.diff` only (PRODUCT.md, CLAUDE.md, draft), no spec copy, as instructed, so Gemini judged v0.4 only from the quoted lines. Gemini verdict: **fix first**, 1 high. Per the stopping rule no further review round was run and no R5 fix was applied. Status: **not ready to commit**.
+
+| ID | Gemini issue (short) | Sev | Claude decision | Evidence |
+|---|---|---|---|---|
+| R5-1 | Precedence 2 and the pre-S note contradict Entry 5: a pool created before S whose t0 is outside the study window is told both "Not in study" and "not excluded, takes the badge" | high | **Accept (my error).** Proposed fix: add "and t0 is inside the study window" to the pre-S sentence in precedence 2 and to the line below the table | PRODUCT.md precedence 2 and the pre-S note; draft Entry 5 |
+| R5-2 | Checking "t0 during burn-in" misses pools that were in the top 40 during burn-in and re-entered later; L32 excludes those pools | med | **Accept.** I dropped that wording in the last round. Proposed fix: restore "or was already in the top 40 during burn-in (L32)" in precedence 2 and the Not in study row | METHODOLOGY L32, L33 definition of incident event |
+| R5-3 | Rules 5, 7 and 8 leave a gap: a 72h poll that ran but returned nothing matches none of them cleanly, and rule 5's last sentence still says "Before the 72h poll time" | med | **Accept.** Proposed fix: rule 5 = "the 72h poll has run and its reading is missing, with no later valid reading"; rule 8 = "the 72h poll has run and its reading is valid"; rule 5's last sentence says "Before the 72h poll has run" | PRODUCT.md precedence 5, 7, 8 |
+| R5-4 | Entry 5 and PRODUCT hard-code 2026-12-11 23:59 UTC although L83 shifts dates if S is late | med | **Mostly moot.** L83: a start after 2026-12-02 18:00 does not push the confirmation dates, and it is past 18:00 UTC. UNVERIFIED until S is recorded in the Changelog; if S is at or before 18:00, revisit | METHODOLOGY L83 |
+| R5-5a | The display rule is in quotation marks, so it reads like literal UI text | low | **OPEN.** Remove the quotes around "Tracking, plus the Outside main group badge where it applies" in prose | PRODUCT.md |
+| R5-5b | Precedence 1 shows Tracking for every pool during the blackout, so an L85- or window-excluded pool shows Tracking, not Not in study; the badge rule for them is unclear | low | **OPEN, OWNER.** Decide whether "Not in study: outside the study window" may show during the blackout (it comes from t0 data, not outcomes) | PRODUCT.md precedence 1 vs 2 |
+
+Disagreements: none that need a test. R5-5b needs an owner decision.
+
+### R5 fixes applied 2026-12-02 (uncommitted; no further Gemini round, per owner)
+
+Self-checked against `docs/METHODOLOGY.md` (L32, L36, L83, L85, L107) and the v0.5 draft by reading the lines and grepping PRODUCT.md for each changed phrase.
+
+| ID | Outcome |
+|---|---|
+| R5-1 | **Fixed.** Precedence 2 and the pre-S note now say a pool created before collection start takes the badge only if it passes every other L85 rule and its t0 is inside the study window. |
+| R5-2 | **Fixed.** Precedence 2 and the Not in study row list the L32 burn-in exclusion again (pool-level, including re-entry). The draft's Entry 5 "Not touched" line now says so. UNVERIFIED against L32's intent: L32 says "Pools already in the top 40 during burn-in", and the re-entry reading is mine. |
+| R5-3 | **Fixed.** Rule 5 = 72h poll has run, its reading is missing, no later valid reading. Rule 7 = 72h poll not yet run. Rule 8 = 72h poll has run and its reading is valid. Rule 5's last sentence and the Data gap row use the same trigger. Polls after +72h do not exist in the grid (L36), so a valid reading after a missing 72h reading means a successful re-poll of the same grid slot. |
+| R5-4 | **RESOLVED (owner, 2 Dec 2026).** S will be after 2026-12-02 18:00 UTC, so under L83 the confirmation dates stay fixed and 2026-12-11 23:59 UTC is correct; the discovery cohort is shortened instead. S gets recorded in the Changelog when the collector starts. |
+| R5-5a | **Fixed.** Quote marks removed from the display rule in prose (6 places). |
+| R5-5b | **Decided (owner).** "Not in study: outside the study window" may show during the blackout, from t0 data. Precedence 1, the ledger line, the blackout paragraph and the link-preview line now say Not in study pools show that instead of Tracking. |
+
+## R6: live board v0 packet (2 Dec 2026, owner-approved send)
+
+Question sent: "any key leak, raw-data leak, wrong number parsing, outcome-blackout breach, or accessibility failure?" Packet: `board-v0-packet` (diff of poll.py, run_once.py, check_key.py; envfile.py, derive_board.py, verify_board.cjs; site/index.html, style.css, app.js). No data, no key (pattern scan only: 0 hits; an exact-key comparison was blocked by the permission classifier and not run). Gemini verdict: fix first. No key leak, raw-data leak, parsing failure or blackout breach found in what it saw.
+
+| ID | Gemini issue (short) | Sev | Claude decision | Evidence |
+|---|---|---|---|---|
+| R6-1 | Two-line name clamp relies on a hover-only `title` | med | **Downgrade to low, not fixed.** The longest of the 40 real names is 17 characters, so the clamp never triggers on this data; the Solscan link's aria-label carries the full name. Revisit if long names appear. | Measured name lengths in board.json; verify run. |
+| R6-2 | `aria-live` on the stamp and the stale banner re-announce every 30 to 60 s | med | **Accept, fixed.** `aria-live` removed from the stamp; the stale banner text is constant and set once. | app.js `tick`; browser run after the change. UNVERIFIED with a real screen reader. |
+| R6-3 | Un-hiding a `hidden` `role="status"` element in the same turn as filling it may not be announced | med | **Accept as plausible, fixed.** The two status elements are always rendered (empty, zero size) and only their text changes. | index.html, style.css `:empty` rules. UNVERIFIED with a real screen reader. |
+| R6-4 | Stale banner sits outside all landmarks | low | **Accept, fixed.** Moved into `<header>`. | index.html. |
+| R6-5 | Fixed px font sizes ignore the browser default size; verify script blind spots (60-Tab cap, width not checked, no assertion that focus leaves the page) | low | **Partly accept.** px sizes are the approved DESIGN.md scale, left as is. Verify-script gaps noted, not fixed. | DESIGN.md type scale. |
+| R6-6 | Diff cut off `build_request` and the `check_key` error path, so key handling there is unverified | med | **Resolved by reading the full code.** `build_request` puts the key only in the headers dict; the URL carries params only. `check_key` prints status and the words "Body not printed", never the body. The gap was the packet's, not the code's. | collector/poll.py lines 28-37; scripts/check_key.py failure branch. |
+| R6-7 | `urllib` forwards custom headers, including the key header, on a redirect; `_scrub` checks header values only; `run_once` skips the file-mode warning | low | **Accept the redirect point, NOT fixed yet.** It changes collector code, so it needs its own test and a second packet. The `_scrub` value-only check is intended (the key is what must not appear). The mode warning is a minor omission, open. | poll.py `default_fetch`. No redirect has been seen from this API. |
+| R6-8 | `fmt_usd` buckets before rounding: 999,999,999 shows `$1000.00M`, 999,999.5 shows `$1,000,000`; negative values show a dash with no note | low | **Accept, fixed.** Rounds first, then buckets; negative values keep the exact string and get the note "negative value in the API response", and the not-in-study reason now says "missing, 0 or negative". | Reproduced before the fix (`$1000.00M`); new boundary and negative tests. |
+
+Open for the owner: R6-7 (needs a second packet) and whether the changes after this review need a re-send before commit (they touch site/ and derive_board.py only).

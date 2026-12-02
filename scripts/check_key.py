@@ -1,7 +1,7 @@
 """Check the Coingecko key without ever printing it.
 
-    export COINGECKO_API_KEY=...   (or put it in .env and `set -a; . ./.env; set +a`)
-    python scripts/check_key.py
+    python scripts/check_key.py     (reads COINGECKO_API_KEY from the environment, else from .env;
+                                     works from any directory)
 
 Calls GET https://pro-api.coingecko.com/api/v3/key (header x-cg-pro-api-key).
 Prints only whitelisted, non-secret fields so we can confirm plan and limits.
@@ -42,10 +42,21 @@ def summarize(body: dict, key: str) -> list[str]:
     return [ln.replace(key, "<redacted>") for ln in lines]
 
 
-def main(fetch_fn=fetch, env=os.environ) -> int:
+def main(fetch_fn=fetch, env=None) -> int:
+    if env is None:
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        from collector.envfile import DEFAULT_PATH, EnvFileError, file_mode_warning, load_env
+        try:
+            env = load_env()
+        except EnvFileError as e:
+            print(f".env could not be read: {e}", file=sys.stderr)
+            return 2
+        warn = file_mode_warning(DEFAULT_PATH)
+        if warn:
+            print("warning: " + warn, file=sys.stderr)
     key = env.get("COINGECKO_API_KEY", "").strip()
     if not key:
-        print("COINGECKO_API_KEY is not set in the environment.", file=sys.stderr)
+        print("COINGECKO_API_KEY is not set in the environment or .env.", file=sys.stderr)
         return 2
     status, raw = fetch_fn(key)
     if status != 200:

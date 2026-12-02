@@ -1,0 +1,133 @@
+{
+ "list": "trending_pools, duration=24h",
+ "missing": {
+  "address": 1,
+  "age_seconds": 1,
+  "liquidity_usd": 1,
+  "volume_h24_usd": 1
+ },
+ "network": "solana",
+ "pages": [
+  {
+   "page": 1,
+   "sha256": "ab41c60707e989f1462f6633c21c159ba14075ad03d79960c68fcf9d29ce0019"
+  },
+  {
+   "page": 2,
+   "sha256": "809bbb9eb7a08dde08b39b791ae762a3a2ebfc806f3f6e8b0845e73f8354c5ae"
+  }
+ ],
+ "pool_count": 5,
+ "pools": [
+  {
+   "address": "SynthAddr0001",
+   "age_display": "1h 15m",
+   "age_note": null,
+   "age_seconds": 4500,
+   "dex": "synth_dex",
+   "dex_id": "synth_dex",
+   "liquidity_display": "$2.47M",
+   "liquidity_note": null,
+   "liquidity_usd": "2471711.2255",
+   "name": "SYNTH / SOL",
+   "pool_created_at": "2026-12-03T10:45:00Z",
+   "rank": 1,
+   "solscan_url": "https://solscan.io/account/SynthAddr0001",
+   "status": "Snapshot only",
+   "status_reason": null,
+   "volume_h24_display": "$7.90M",
+   "volume_h24_note": null,
+   "volume_h24_usd": "7900631.31777918"
+  },
+  {
+   "address": "SynthAddr0002",
+   "age_display": "30s",
+   "age_note": null,
+   "age_seconds": 30,
+   "dex": "synth_dex",
+   "dex_id": "synth_dex",
+   "liquidity_display": "$0.42",
+   "liquidity_note": null,
+   "liquidity_usd": "0.42",
+   "name": "PENNY / SOL",
+   "pool_created_at": "2026-12-03T11:59:30Z",
+   "rank": 2,
+   "solscan_url": "https://solscan.io/account/SynthAddr0002",
+   "status": "Snapshot only",
+   "status_reason": null,
+   "volume_h24_display": "<$0.01",
+   "volume_h24_note": null,
+   "volume_h24_usd": "0.004"
+  },
+  {
+   "address": "SynthAddr0003",
+   "age_display": "2d 12h",
+   "age_note": null,
+   "age_seconds": 216000,
+   "dex": "other_dex",
+   "dex_id": "other_dex",
+   "liquidity_display": "$0",
+   "liquidity_note": null,
+   "liquidity_usd": "0",
+   "name": "ZERO / SOL",
+   "pool_created_at": "2026-12-01T00:00:00Z",
+   "rank": 3,
+   "solscan_url": "https://solscan.io/account/SynthAddr0003",
+   "status": "Not in study",
+   "status_reason": "more than 48 hours old at the snapshot",
+   "volume_h24_display": "$1.50B",
+   "volume_h24_note": null,
+   "volume_h24_usd": "1500000000"
+  },
+  {
+   "address": "SynthAddr0004",
+   "age_display": "—",
+   "age_note": "pool_created_at is after the snapshot time",
+   "age_seconds": null,
+   "dex": "synth_dex",
+   "dex_id": "synth_dex",
+   "liquidity_display": "—",
+   "liquidity_note": "missing in the API response",
+   "liquidity_usd": null,
+   "name": "GAP / SOL",
+   "pool_created_at": "2026-12-03T12:30:00Z",
+   "rank": 4,
+   "solscan_url": "https://solscan.io/account/SynthAddr0004",
+   "status": "Not in study",
+   "status_reason": "liquidity at the snapshot was missing, 0 or negative",
+   "volume_h24_display": "—",
+   "volume_h24_note": "not a number in the API response",
+   "volume_h24_usd": null
+  },
+  {
+   "address": null,
+   "age_display": "1d 1h",
+   "age_note": null,
+   "age_seconds": 90000,
+   "dex": "synth_dex",
+   "dex_id": "synth_dex",
+   "liquidity_display": "$1,000.00",
+   "liquidity_note": null,
+   "liquidity_usd": "999.999",
+   "name": "NOADDR / SOL",
+   "pool_created_at": "2026-12-02T11:00:00Z",
+   "rank": 5,
+   "solscan_url": null,
+   "status": "Snapshot only",
+   "status_reason": null,
+   "volume_h24_display": "$12,346",
+   "volume_h24_note": null,
+   "volume_h24_usd": "12345.5"
+  }
+ ],
+ "schema": 1,
+ "snapshot_time_from": [
+  "response Date header"
+ ],
+ "snapshot_utc": "2026-12-03T12:00:00Z",
+ "source": "pro",
+ "status_counts": {
+  "Not in study": 2,
+  "Snapshot only": 3
+ }
+}

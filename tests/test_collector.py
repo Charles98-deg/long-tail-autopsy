@@ -183,3 +183,39 @@ def test_check_key_never_prints_key(capsys):
     assert secret not in capsys.readouterr().err
     assert ck.main(lambda k: (200, b"[]"), {"COINGECKO_API_KEY": secret}) == 4
     assert ck.main(lambda k: (200, b"{}"), {}) == 2
+
+
+def test_response_headers_are_stored_privately_and_secret_is_scrubbed(tmp_path):
+    body = json.dumps({"data": []}).encode()
+    def fetch(url, headers, params):
+        return 200, body, {"Date": "Thu, 03 Dec 2026 12:00:00 GMT", "x-echo": "SECRET-123"}
+    p = Poller(tmp_path, "pro", fetch=fetch, sleep=lambda s: None, min_interval_s=0.0,
+               now=lambda: datetime(2026, 12, 3, tzinfo=timezone.utc))
+    p.get("/networks/solana/trending_pools", env={"COINGECKO_API_KEY": "SECRET-123"})
+    f = next((tmp_path / "raw").rglob("*.json"))
+    env = json.loads(f.read_text())
+    assert env["response_headers"]["date"].endswith("GMT")
+    assert env["response_headers"]["x-echo"] == "<redacted>"
+    assert "SECRET-123" not in f.read_text()
+    assert "x-cg-pro-api-key" not in f.read_text()
+
+
+def test_collect_passes_env_to_poller(tmp_path):
+    from collector.run_once import collect
+    seen = {}
+    def fetch(url, headers, params):
+        seen.update(headers)
+        return 200, json.dumps({"data": []}).encode()
+    p = Poller(tmp_path, "pro", fetch=fetch, sleep=lambda s: None, min_interval_s=0.0)
+    rows, status = collect(p, "trending", max_pages=2, env={"COINGECKO_API_KEY": "SECRET-123"})
+    assert status == 0 and seen["x-cg-pro-api-key"] == "SECRET-123"
+
+
+def test_exact_response_bytes_are_stored_and_match_the_hash(tmp_path):
+    import hashlib
+    body = b'{"data": [], "n": 0.10000000000000000000001}'   # not float-round-trippable
+    p, _, _ = _poller(tmp_path, [(200, body)])
+    p.get("/networks/solana/trending_pools")
+    raw = next((tmp_path / "raw").rglob("*.raw")).read_bytes()
+    env = json.loads(next((tmp_path / "raw").rglob("*.json")).read_text())
+    assert raw == body and hashlib.sha256(raw).hexdigest() == env["sha256"]

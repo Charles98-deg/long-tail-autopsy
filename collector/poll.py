@@ -22,7 +22,8 @@ from typing import Callable
 KEYLESS_BASE = "https://api.geckoterminal.com/api/v2"
 PRO_BASE = "https://pro-api.coingecko.com/api/v3/onchain"
 
-Fetch = Callable[[str, dict, dict], tuple[int, bytes]]
+# A fetch returns (status, body) or (status, body, response_headers).
+Fetch = Callable[[str, dict, dict], tuple]
 
 
 def build_request(source: str, path: str, params: dict, env=os.environ):
@@ -37,7 +38,7 @@ def build_request(source: str, path: str, params: dict, env=os.environ):
     raise ValueError(source)
 
 
-def default_fetch(url: str, headers: dict, params: dict) -> tuple[int, bytes]:  # pragma: no cover
+def default_fetch(url: str, headers: dict, params: dict) -> tuple[int, bytes, dict]:  # pragma: no cover
     import urllib.error
     import urllib.parse
     import urllib.request
@@ -45,11 +46,11 @@ def default_fetch(url: str, headers: dict, params: dict) -> tuple[int, bytes]:  
     req = urllib.request.Request(url + ("?" + q if q else ""), headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status, r.read()
+            return r.status, r.read(), {k.lower(): v for k, v in r.headers.items()}
     except urllib.error.HTTPError as e:
-        return e.code, e.read()
+        return e.code, e.read(), {k.lower(): v for k, v in e.headers.items()}
     except OSError:  # DNS, proxy, timeout: a failed poll, not a crash
-        return 0, b""
+        return 0, b"", {}
 
 
 @dataclass
@@ -71,13 +72,15 @@ class Poller:
     def get(self, path: str, params: dict | None = None, env=os.environ) -> dict | None:
         params = dict(params or {})
         url, headers, params = build_request(self.source, path, params, env)
-        status, body = 0, b""
+        status, body, resp_headers = 0, b"", {}
         for attempt in range(self.max_retries + 1):
             wait = self.min_interval_s - (time.monotonic() - self._last)
             if wait > 0:
                 self.sleep(wait)
             self._last = time.monotonic()
-            status, body = self.fetch(url, headers, params)
+            got = self.fetch(url, headers, params)
+            status, body = got[0], got[1]
+            resp_headers = got[2] if len(got) > 2 else {}
             if status in (0, 429) or status >= 500:
                 self.sleep(min(300.0, (2 ** attempt) + random.random()))
                 continue
@@ -86,11 +89,13 @@ class Poller:
         self._log(fetched_at, path, params, status, len(body))
         if status != 200:
             return None
-        self._save_raw(fetched_at, path, params, url, body)
+        secrets = [v for k, v in headers.items() if k.lower() == "x-cg-pro-api-key" and v]
+        self._save_raw(fetched_at, path, params, url, body, _scrub(resp_headers, secrets))
         return json.loads(body)
 
     # -- storage -----------------------------------------------------------
-    def _save_raw(self, ts: datetime, path: str, params: dict, url: str, body: bytes):
+    def _save_raw(self, ts: datetime, path: str, params: dict, url: str, body: bytes,
+                  resp_headers: dict | None = None):
         digest = hashlib.sha256(body).hexdigest()
         envelope = {
             "source": self.source,           # keyless | pro, recorded per snapshot
@@ -99,6 +104,7 @@ class Poller:
             "params": params,
             "url": url,                      # contains no key (key is a header)
             "sha256": digest,
+            "response_headers": resp_headers or {},   # response only; request headers are never stored
             "body": json.loads(body),
         }
         d = self.root / "raw" / path.strip("/").replace("/", "_") / ts.strftime("%Y-%m-%d")
@@ -109,12 +115,23 @@ class Poller:
                 json.dump(envelope, fh, separators=(",", ":"))
         except FileExistsError:
             pass                              # idempotent re-run of the same poll
+        try:
+            with open(f.with_suffix(".raw"), "xb") as fh:   # the exact response bytes; sha256 matches
+                fh.write(body)
+        except FileExistsError:
+            pass
 
     def _log(self, ts, path, params, status, nbytes):
         self.root.mkdir(parents=True, exist_ok=True)
         with open(self.root / "polls.jsonl", "a") as fh:
             fh.write(json.dumps({"t": ts.isoformat(), "source": self.source, "path": path,
                                  "params": params, "status": status, "bytes": nbytes}) + "\n")
+
+
+def _scrub(resp_headers: dict, secrets: list[str]) -> dict:
+    """Response headers for the private raw store; any value containing a secret is redacted."""
+    return {str(k).lower(): ("<redacted>" if any(s in str(v) for s in secrets) else str(v))
+            for k, v in (resp_headers or {}).items()}
 
 
 def find_gaps(poll_times: list[datetime], max_gap_s: float) -> list[tuple[datetime, datetime]]:

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F7F4EC">
+<meta name="description" content="Solana pools in Coingecko's 24h trending list: age, liquidity and 24h volume from one stored snapshot.">
+<title>Trending Autopsy: Solana pools trending now</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap head">
+  <p class="eyebrow">Trending Autopsy</p>
+  <h1>Solana pools trending on Coingecko</h1>
+  <p class="stamp" id="stamp">Snapshot: loading</p>
+  <p class="banner" id="stale" role="status"></p>
+</header>
+
+<main class="wrap" id="main">
+  <p class="state" id="loading">Loading the latest snapshot.</p>
+  <noscript><p class="state">This page needs JavaScript to read the snapshot file.</p></noscript>
+  <p class="state" id="message" role="status"></p>
+  <ol class="rows" id="rows" aria-label="Trending pools, ranked by Coingecko" hidden></ol>
+</main>
+
+<footer class="wrap foot">
+  <p class="powered"><a href="https://www.coingecko.com" rel="noopener noreferrer">Powered by Coingecko</a></p>
+  <p>This is a snapshot, not study data. “Snapshot only” means the pool was read once and is not yet followed; outcomes are withheld under the study's pre-registration.</p>
+  <p>Liquidity is the figure Coingecko reports as <code>reserve_in_usd</code>. How it is computed on PumpSwap and Meteora DAMM v2 is unverified. Age is measured at snapshot time.</p>
+  <p><a href="https://github.com/Charles98-deg/long-tail-autopsy/blob/main/docs/METHODOLOGY.md" rel="noopener noreferrer">Method</a></p>
+  <p class="hash" id="hash"></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 
     python -m collector.run_once trending   # trending pools, 24h list, pages 1-10
     python -m collector.run_once frame      # new_pools (control frame), pages 1-10
+    python -m collector.run_once trending 2 # only pages 1-2 (the top 40)
 
 Env: SOURCE=pro|keyless (default pro), COINGECKO_API_KEY (pro only), DATA_DIR (default data).
 Primary study definition uses trending pages 1-2 only; pages 3-10 are kept for sensitivity.
@@ -19,12 +20,13 @@ ENDPOINTS = {
 }
 
 
-def collect(poller: Poller, kind: str, max_pages: int = 10):
+def collect(poller: Poller, kind: str, max_pages: int = 10, env=None):
     """Return (rows, status). status: 0 ok, 1 request failed, 2 schema drift."""
     path, base = ENDPOINTS[kind]
     rows = []
     for page in range(1, max_pages + 1):
-        body = poller.get(path, {**base, "page": page, "include": "base_token,quote_token,dex"})
+        extra = {"env": env} if env is not None else {}
+        body = poller.get(path, {**base, "page": page, "include": "base_token,quote_token,dex"}, **extra)
         if body is None:
             return rows, 1
         try:
@@ -43,9 +45,16 @@ def main(argv) -> int:
     if kind not in ENDPOINTS:
         print(f"usage: run_once.py [{'|'.join(ENDPOINTS)}]", file=sys.stderr)
         return 64
-    source = os.environ.get("SOURCE", "pro")
-    p = Poller(Path(os.environ.get("DATA_DIR", "data")), source)
-    rows, status = collect(p, kind)
+    from collector.envfile import EnvFileError, load_env
+    try:
+        env = load_env()   # process env first, then .env; values are never printed
+    except EnvFileError as e:
+        print(f".env could not be read: {e}", file=sys.stderr)
+        return 2
+    source = env.get("SOURCE", "pro")
+    pages = int(argv[2]) if len(argv) > 2 else 10
+    p = Poller(Path(env.get("DATA_DIR", "data")), source)
+    rows, status = collect(p, kind, max_pages=pages, env=env)
     if status:
         print(f"{kind}: failed with status {status} (see data/polls.jsonl)", file=sys.stderr)
         return status

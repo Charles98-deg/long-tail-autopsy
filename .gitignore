@@ -1,8 +1,12 @@
 .env
 .env.*
 !.env.example
-data/raw/
-data/polls.jsonl
+data/
 __pycache__/
 .pytest_cache/
 .venv/
+# local only: field notes, content inventory, Lighthouse reports, screenshots
+reports/
+screenshots/
+# derived board data (private: contains Coingecko-derived figures)
+site/data/

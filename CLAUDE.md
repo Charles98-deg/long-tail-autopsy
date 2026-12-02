@@ -5,11 +5,13 @@ Read this first, every session. Owner: Shar-le (solo, Nigeria). Goal: **win the 
 ## The one question
 After a Solana pool enters the top 40 of Coingecko's onchain trending list, does it lose >=80% of its liquidity within 72h more often than a matched control pool that did not trend? Full definitions are in `docs/METHODOLOGY.md` (pre-registered). Plan and gate: `docs/PLAN.md`. Hackathon rules: `docs/HACKATHON_BRIEF.md`.
 
+Product source of truth (scope, design, validation; METHODOLOGY.md wins on study rules): `docs/PRODUCT.md`, `docs/Trending Autopsy PRD (how it works, how it can earn).md`, `docs/Trending Autopsy design from real data and real traders.md`, `docs/Trending Autopsy commercial validation.md`, `docs/VALIDATION_CRITERIA.md`.
+
 ## Non-negotiable rules
 1. **Never commit, print, log or paste an API key.** The key lives in `.env` (gitignored) and GitHub Actions secrets. Run `git diff --cached | grep -i -E "key|secret|token"` before every commit. A leaked key disqualifies the entry.
 2. **Pre-registration discipline.** `docs/METHODOLOGY.md` is committed first, alone. After the analysis-freeze tag (8 Dec) do not change thresholds, cohorts or definitions. Any change before the freeze goes in the changelog table with a reason. Never tune a definition after seeing outcomes.
 3. **Never invent numbers.** Every figure shown in the product or README must come from stored snapshots or from a test. Mark anything unverified as "unverified". Fabricated results disqualify.
-4. **Attribution:** show "Data by Coingecko API" wherever Coingecko data appears, per the attribution guide.
+4. **Attribution:** show "Powered by Coingecko" on every page, 10px or larger (API Terms clause 4.4: "Powered by Coingecko", prominent, font size 10 or larger; verified 2 Dec 2026 against coingecko.com/en/api_terms, version of 5 Sept 2025). The old "Data by Coingecko API" wording is retired; METHODOLOGY L11 follows with v0.5 draft Entry 4. The hackathon attribution guide itself is not re-checked; check it before submission.
 5. **Do not work around rate limits** and do not request extra keys (access terms). Back off on 429.
 6. **Do not publish raw Coingecko responses** (resale/redistribution terms; unverified whether allowed). Publish code, derived aggregates and hashes.
 7. **Solana must be used meaningfully**: onchain cross-check of a random sample of pools against Solana RPC/Solscan (tolerance stated in METHODOLOGY), plus the Solana MCP for developer docs. Do not claim Solana integration that is not built.
