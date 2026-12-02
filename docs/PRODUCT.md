@@ -20,8 +20,8 @@ Jobs:
 4. "Let me check it": every number links to its definition, its data hash and, for pools, to Solscan.
 
 ## What ships (four surfaces, nothing else)
-1. **Live board.** Pools currently in the trending list: age, liquidity, 24h volume, change in liquidity since entering the list, small liquidity line, Solscan link. Shows a "last updated" time and turns visibly stale if data is older than 30 minutes.
-2. **Autopsy ledger.** Every pool that entered the top 40 since collection began. For each: entry time, liquidity at each poll (1h, 6h, 24h, 48h, 72h), and a status: alive, collapsed (>=80% liquidity loss, per METHODOLOGY), migrated, unknown, too early to judge. Sortable, filterable by DEX, one permalink per pool.
+1. **Live board.** Pools currently in the trending list: age, liquidity, 24h volume, small liquidity line, Solscan link. The "change in liquidity since entering the list" figure is withheld until v0.5 is pushed (outcome blackout, below). Shows a "last updated" time and turns visibly stale if data is older than 30 minutes.
+2. **Autopsy ledger.** Every pool that entered the top 40 since collection began. For each: entry time, liquidity at each poll (1h, 6h, 24h, 48h, 72h), and a status: alive, collapsed (>=80% liquidity loss, per METHODOLOGY), migrated, unknown, too early to judge. **Until METHODOLOGY v0.5 is committed and pushed (target Sat 5 Dec) every pool shows the single status "tracking".** The other statuses appear after that, for the discovery cohort only. Sortable, filterable by DEX, one permalink per pool.
 3. **The finding.** Headline estimate (trending vs matched controls) with confidence interval, cumulative-incidence curves, discovery and confirmation cohorts reported separately, sensitivity table, plain-language limitations. Labelled PROVISIONAL until the confirmation cohort is scored on 14 Dec.
 4. **Citation kit.** On every number: "Cite this" with date, version, method link and data hash; downloadable CSV/JSON of derived aggregates (never raw Coingecko responses).
 
@@ -32,6 +32,7 @@ Coingecko is used visibly: trending pools, new pools, multi-pool lookups, pool d
 ## Hard constraints (from the rules and the study design)
 - **Raw Coingecko responses stay private.** Whether redistribution is allowed is unverified; publish only derived aggregates, hashes and code. The public repo must never contain raw responses. The data store therefore cannot be a public GitHub branch.
 - **Confirmation cohort integrity.** Events entering the list 9-11 Dec form the confirmation cohort and are scored once on 14 Dec. Before then no aggregate, chart or text may include their outcomes. Their raw liquidity lines may appear in the ledger, with status "pending confirmation scoring".
+- **Outcome blackout (METHODOLOGY, top).** Until v0.5 is committed and pushed, nobody, including us, looks at outcome rates or collapse, drop or migration labels on real data, and the site shows none. The public v0 (4 Dec) shows pools, age, liquidity lines and the status "tracking" only. Outcome-label code is tested on synthetic data until then.
 - **No definition changes after seeing outcomes.** Live pre-freeze numbers are labelled provisional. Amendments follow METHODOLOGY's changelog and must precede the data they affect.
 - **Key expiry (31 Dec).** The live board and ledger depend on the collector, which depends on the key. After expiry (and until any prize plan is applied, which Coingecko says happens by 15 Jan 2027) live updating stops. The site must then show "collection paused, last updated <time>" and remain a correct, citable archive. Never call the key from the browser; the site reads stored snapshots only.
 - **No secrets in the repo, logs, screenshots or Gemini packets.**
@@ -54,6 +55,7 @@ Wallet connect or signing, trading or swaps, alerts or bots, accounts and login,
 - Wed 2 Dec 12:00: collector live, real snapshots arriving, schema checked against a real response.
 - Thu 3 Dec 18:00: study gate (docs/PLAN.md section 3). No dashboard work before it passes.
 - Fri 4 Dec 20:00: **public v0**: live board + ledger on a public URL with real data, labelled provisional.
+- Sat 5 Dec: METHODOLOGY v0.5 committed and pushed (target). The outcome blackout ends for the discovery cohort only.
 - Sun 6 Dec: finding page (discovery cohort only), curves, methodology page, citation kit.
 - Tue 8 Dec: analysis-freeze tag; send two target-user reviews.
 - Sat 12 Dec: discovery analysis recorded; real screenshots captured.
