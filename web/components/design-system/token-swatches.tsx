@@ -66,7 +66,7 @@ export function TokenSwatches() {
                       key={token.cssVar}
                       type="button"
                       onClick={() => handleCopy(token)}
-                      className="group flex min-h-11 w-full flex-col overflow-hidden rounded-[var(--radius)] border border-hairline bg-surface text-left transition-colors hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-control cursor-pointer"
+                      className="group flex min-h-11 w-full flex-col overflow-hidden rounded-[var(--radius)] border border-hairline bg-surface shadow-card text-left transition-colors hover:border-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-control cursor-pointer"
                     >
                       <div
                         className={cn(

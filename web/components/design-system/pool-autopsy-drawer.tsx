@@ -7,6 +7,7 @@ import { useMediaQuery } from "@/lib/use-media-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PoolAddress } from "@/components/ui/pool-address";
 import {
   Dialog,
   DialogContent,
@@ -99,6 +100,14 @@ function AutopsyBody({
 
       {/* Dotted-leader ledger rows */}
       <div className="space-y-2 rounded-[calc(var(--radius)*0.65)] border border-hairline bg-canvas p-3.5">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="shrink-0 font-sans text-ink-secondary">Pool address</span>
+          <span
+            aria-hidden="true"
+            className="min-w-4 flex-1 border-b border-dotted border-ink-muted/60"
+          />
+          <PoolAddress address={POOL_AUTOPSY_FIXTURE.poolAddressFull} />
+        </div>
         {[
           ["Entry UTC", POOL_AUTOPSY_FIXTURE.enteredAtUtc],
           ["Age at entry", POOL_AUTOPSY_FIXTURE.ageAtEntry],
@@ -245,9 +254,7 @@ export function PoolAutopsyDrawer({
                 <span className="font-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
                   Pool Autopsy
                 </span>
-                <span className="tabular-data text-xs text-ink-secondary">
-                  {POOL_AUTOPSY_FIXTURE.poolAddressShort}
-                </span>
+                <PoolAddress address={POOL_AUTOPSY_FIXTURE.poolAddressFull} />
               </div>
               <DialogTitle>{POOL_AUTOPSY_FIXTURE.pairName}</DialogTitle>
               <DialogDescription>
@@ -288,11 +295,11 @@ export function PoolAutopsyDrawer({
         <Drawer open={open} onOpenChange={onOpenChange}>
           <DrawerContent>
             <DrawerHeader className="border-b border-hairline">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
-                  Pool Autopsy · {POOL_AUTOPSY_FIXTURE.poolAddressShort}
+                  Pool Autopsy
                 </span>
-                <Badge variant="neutral">{POOL_AUTOPSY_FIXTURE.dex}</Badge>
+                <PoolAddress address={POOL_AUTOPSY_FIXTURE.poolAddressFull} />
               </div>
               <DrawerTitle>{POOL_AUTOPSY_FIXTURE.pairName}</DrawerTitle>
               <DrawerDescription>

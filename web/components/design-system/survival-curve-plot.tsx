@@ -6,9 +6,16 @@ import {
   SURVIVAL_CURVE_FIXTURE,
   type SurvivalPoint,
 } from "@/lib/design-system-fixtures";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 type CohortFilter = "all" | "trending" | "control";
 
@@ -41,13 +48,14 @@ function createVerticalGradient(
   return gradient;
 }
 
-/** Responsive Observable Plot 0h-72h liquidity survival curve with SVG linear gradients. */
+/** Responsive Observable Plot 0h-72h liquidity survival curve with inline end-of-line labels. */
 export function SurvivalCurvePlot() {
   const rawId = useId();
   const safeId = rawId.replace(/:/g, "");
   const trendingGradId = `ta-grad-trending-${safeId}`;
   const controlGradId = `ta-grad-control-${safeId}`;
 
+  const isDesktop = useMediaQuery("(min-width: 768px)");
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number>(0);
   const [filter, setFilter] = useState<CohortFilter>("all");
@@ -81,18 +89,20 @@ export function SurvivalCurvePlot() {
     return () => observer.disconnect();
   }, []);
 
+  const plotHeight = isDesktop ? 340 : 220;
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el || width <= 0) return;
 
-    const isCompact = width < 520;
-    const height = isCompact ? 270 : 340;
     const trendingRows = visibleData.filter(
       (d) => d.cohort === "Trending Top 40"
     );
     const controlRows = visibleData.filter(
       (d) => d.cohort === "Matched Control"
     );
+    const trendingEnd = trendingRows.filter((d) => d.hour === 72);
+    const controlEnd = controlRows.filter((d) => d.hour === 72);
 
     const marks: Plot.Markish[] = [
       Plot.gridY({
@@ -123,10 +133,25 @@ export function SurvivalCurvePlot() {
         Plot.dot(controlRows, {
           x: "hour",
           y: "survivalPct",
-          r: isCompact ? 2.5 : 3,
+          r: isDesktop ? 3 : 2.5,
           fill: "#FFFFFF",
           stroke: "#1E4E5F",
           strokeWidth: 1.75,
+        }),
+        Plot.text(controlEnd, {
+          x: "hour",
+          y: "survivalPct",
+          text: (d: SurvivalPoint) =>
+            isDesktop
+              ? `Control · ${d.survivalPct.toFixed(1)}%`
+              : "Control",
+          fill: "#1E4E5F",
+          fontWeight: 600,
+          textAnchor: "start",
+          dx: isDesktop ? 10 : 8,
+          lineAnchor: "middle",
+          fontFamily: "var(--font-sans), system-ui, sans-serif",
+          fontSize: 12,
         })
       );
     }
@@ -149,8 +174,23 @@ export function SurvivalCurvePlot() {
         Plot.dot(trendingRows, {
           x: "hour",
           y: "survivalPct",
-          r: isCompact ? 2.5 : 3,
+          r: isDesktop ? 3 : 2.5,
           fill: "#C83E2B",
+        }),
+        Plot.text(trendingEnd, {
+          x: "hour",
+          y: "survivalPct",
+          text: (d: SurvivalPoint) =>
+            isDesktop
+              ? `Top 40 Trending · ${d.survivalPct.toFixed(1)}%`
+              : "Top 40\nTrending",
+          fill: "#C83E2B",
+          fontWeight: 600,
+          textAnchor: "start",
+          dx: isDesktop ? 10 : 8,
+          lineAnchor: "middle",
+          fontFamily: "var(--font-sans), system-ui, sans-serif",
+          fontSize: 12,
         })
       );
     }
@@ -171,11 +211,11 @@ export function SurvivalCurvePlot() {
 
     const chart = Plot.plot({
       width,
-      height,
-      marginTop: 18,
-      marginRight: isCompact ? 14 : 24,
-      marginBottom: 40,
-      marginLeft: isCompact ? 42 : 52,
+      height: plotHeight,
+      marginTop: isDesktop ? 16 : 12,
+      marginRight: isDesktop ? 168 : 78,
+      marginBottom: isDesktop ? 38 : 32,
+      marginLeft: isDesktop ? 50 : 38,
       style: {
         background: "transparent",
         color: "#57534E",
@@ -198,7 +238,6 @@ export function SurvivalCurvePlot() {
       marks,
     });
 
-    // Inject SVG <defs> gradients cleanly with SVG namespace.
     const defs = document.createElementNS(SVG_NS, "defs");
     defs.appendChild(createVerticalGradient(trendingGradId, "#C83E2B", "0.18"));
     defs.appendChild(createVerticalGradient(controlGradId, "#1E4E5F", "0.14"));
@@ -209,7 +248,7 @@ export function SurvivalCurvePlot() {
     return () => {
       chart.remove();
     };
-  }, [width, visibleData, trendingGradId, controlGradId]);
+  }, [width, isDesktop, plotHeight, visibleData, trendingGradId, controlGradId]);
 
   return (
     <section id="chart" aria-labelledby="chart-heading" className="space-y-4">
@@ -234,11 +273,10 @@ export function SurvivalCurvePlot() {
             <div className="space-y-1">
               <CardTitle>Share of pools staying above 20% entry liquidity</CardTitle>
               <p className="font-sans text-sm text-ink-secondary">
-                Step-after survival curve with linear SVG area gradients. Control uses a dashed line so cohorts stay distinct without color alone.
+                Direct inline end-of-line labels identify <span className="font-medium text-trending">Top 40 Trending</span> (solid) and <span className="font-medium text-control">Control</span> (dashed) without a separate legend box.
               </p>
             </div>
 
-            {/* Cohort filter controls (44px touch targets) */}
             <div
               role="group"
               aria-label="Filter curve cohorts"
@@ -258,7 +296,7 @@ export function SurvivalCurvePlot() {
                 variant={filter === "trending" ? "trending" : "outline"}
                 onClick={() => setFilter("trending")}
               >
-                Trending Top 40
+                Top 40 Trending
               </Button>
               <Button
                 type="button"
@@ -266,43 +304,18 @@ export function SurvivalCurvePlot() {
                 variant={filter === "control" ? "control" : "outline"}
                 onClick={() => setFilter("control")}
               >
-                Matched Control
+                Control
               </Button>
             </div>
-          </div>
-
-          {/* Explicit text + pattern legend */}
-          <div className="flex flex-wrap items-center gap-5 border-t border-hairline pt-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="inline-block h-0.5 w-6 bg-trending"
-              />
-              <span className="font-sans font-medium text-ink">
-                Trending Top 40 (solid · #C83E2B)
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="inline-block h-0.5 w-6 border-t-2 border-dashed border-control"
-              />
-              <span className="font-sans font-medium text-ink">
-                Matched Control (dashed · #1E4E5F)
-              </span>
-            </div>
-            <span className="tabular-data text-ink-muted">
-              Plot width: {width > 0 ? `${width}px` : "measuring…"}
-            </span>
           </div>
         </CardHeader>
 
         <CardContent>
           <div
             ref={containerRef}
-            className="h-[270px] w-full overflow-hidden md:h-[340px]"
+            className="h-[220px] w-full overflow-hidden md:h-[340px]"
             role="img"
-            aria-label="0 to 72 hour synthetic liquidity survival curve comparing Trending Top 40 and Matched Control pools"
+            aria-label="0 to 72 hour synthetic liquidity survival curve comparing Top 40 Trending and Control pools"
           />
         </CardContent>
 
@@ -311,7 +324,7 @@ export function SurvivalCurvePlot() {
             Check grid: <code className="font-mono">t0, +1h, +6h, +24h, +48h, +72h</code>
           </span>
           <span className="tabular-data">
-            Synthetic calibration series (n = 120 vs 120)
+            Plot: {width > 0 ? `${width}×${plotHeight}px` : `measuring × ${plotHeight}px`} · n = 120 vs 120
           </span>
         </CardFooter>
       </Card>

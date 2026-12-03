@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { TABULAR_ALIGNMENT_FIXTURE } from "@/lib/design-system-fixtures";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { PoolAddress } from "@/components/ui/pool-address";
 
 interface ScaleSpec {
   id: string;
@@ -156,7 +157,10 @@ export function TypographySpecimen() {
                   <tr key={row.pair}>
                     <td className="px-3 py-2.5">
                       <div className="font-sans font-medium text-ink">{row.pair}</div>
-                      <div className="font-sans text-xs text-ink-muted">{row.dex}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                        <span className="font-sans text-xs text-ink-muted">{row.dex}</span>
+                        <PoolAddress address={row.poolAddress} />
+                      </div>
                     </td>
                     <td className="tabular-data px-3 py-2.5 text-right text-ink">
                       {row.entry}

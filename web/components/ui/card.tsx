@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** Flat newsprint card bounded by 1px hairline border without drop shadows. */
+/** Newsprint card bounded by a crisp 1px #E2DDD5 border and subtle 1px/2px elevation. */
 const Card = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -9,7 +9,7 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-[var(--radius)] border border-hairline bg-surface text-ink",
+      "rounded-[var(--radius)] border border-hairline bg-surface text-ink shadow-card",
       className
     )}
     {...props}

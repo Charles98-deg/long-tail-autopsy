@@ -89,7 +89,7 @@ export function DesignSystemShowcase() {
             {/* Desktop rail jump list */}
             <nav
               aria-label="Desktop section navigation"
-              className="hidden rounded-[var(--radius)] border border-hairline bg-surface p-4 lg:block"
+              className="hidden rounded-[var(--radius)] border border-hairline bg-surface p-4 shadow-card lg:block"
             >
               <div className="mb-2 font-mono text-xs uppercase tracking-[0.06em] text-ink-muted">
                 Inspect Sections

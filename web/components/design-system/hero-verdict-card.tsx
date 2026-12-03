@@ -93,7 +93,7 @@ export function HeroVerdictCard({ onOpenAutopsy }: HeroVerdictCardProps) {
           </Button>
         ) : (
           <span className="font-mono text-xs text-ink-muted">
-            .bg-verdict-gradient · 1px --hairline
+            .bg-verdict-gradient · 1px #E2DDD5 · 0 1px 2px elevation
           </span>
         )}
       </CardFooter>

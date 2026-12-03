@@ -185,8 +185,7 @@ export interface PollReading {
 
 export const POOL_AUTOPSY_FIXTURE = {
   pairName: "SAMPLE_TOKEN / SOL",
-  poolAddressShort: "7xKX...9mQp",
-  poolAddressFull: "7xKX9SampleDesignFixturePoolAddress0000000009mQp",
+  poolAddressFull: "6xKpR4mN8vT2wQ7zL3cY9hF5dJ1bA6sE4uW8kM2n9vQm",
   dex: "Raydium CPMM",
   rankAtEntry: "#14 on 24h trending",
   enteredAtUtc: "2026-12-03 08:15 UTC",
@@ -217,6 +216,7 @@ export const POOL_AUTOPSY_FIXTURE = {
 export const TABULAR_ALIGNMENT_FIXTURE = [
   {
     pair: "SAMPLE_ALPHA / SOL",
+    poolAddress: "6xKpR4mN8vT2wQ7zL3cY9hF5dJ1bA6sE4uW8kM2n9vQm",
     dex: "Raydium",
     entry: "$2,470,000",
     latest: "$1,980,000",
@@ -226,6 +226,7 @@ export const TABULAR_ALIGNMENT_FIXTURE = [
   },
   {
     pair: "SAMPLE_BETA / USDC",
+    poolAddress: "9aLmT5xP2kR7vN4wQ8cY3hF6dJ1bS9eU4zW2kM7p3xRt",
     dex: "Meteora",
     entry: "$284,500",
     latest: "$21,400",
@@ -235,6 +236,7 @@ export const TABULAR_ALIGNMENT_FIXTURE = [
   },
   {
     pair: "SAMPLE_GAMMA / SOL",
+    poolAddress: "3dVqN8mP5xK2wR9zL4cT7hF1bJ6sE3uY8kM5nW2q4mNp",
     dex: "PumpSwap",
     entry: "$42,180",
     latest: "$3,890",
@@ -244,6 +246,7 @@ export const TABULAR_ALIGNMENT_FIXTURE = [
   },
   {
     pair: "SAMPLE_DELTA / SOL",
+    poolAddress: "5fWrK9nQ3vP7mT2xL6cY4hD8jB1sA5eU9zW3kM6p8rTv",
     dex: "Orca",
     entry: "$9,640",
     latest: "— (no data)",
