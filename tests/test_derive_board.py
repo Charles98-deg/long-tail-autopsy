@@ -189,3 +189,9 @@ def test_negative_values_keep_the_exact_string_and_get_a_note():
     assert p["liquidity_usd"] == "-5" and p["liquidity_display"] == db.DASH and p["liquidity_note"] == "negative value in the API response"
     assert p["volume_h24_usd"] == "-1.5" and p["volume_h24_note"] == "negative value in the API response"
     assert p["status"] == "Not in study"
+
+
+def test_non_finite_values_are_rejected_not_formatted():
+    for bad in ("NaN", "Infinity", "-Infinity"):
+        v, why = db._dec(bad)
+        assert v is None and why == "not a finite number in the API response"
