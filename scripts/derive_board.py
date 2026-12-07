@@ -25,6 +25,28 @@ DASH = "—"
 SNAPSHOT_ONLY = "Snapshot only"   # owner decision 2 Dec: until S exists (full collector live), no pool is "Tracking"
 MAX_AGE_S = 48 * 3600     # METHODOLOGY L85: age at t0 at most 48 h
 SWEEP_WINDOW_S = 600  # pages fetched within 10 minutes of the newest page form one sweep
+MAJOR_TOKENS_PATH = Path(__file__).resolve().parent.parent / "config" / "major_tokens.json"
+
+
+def load_major_mints(path: Path | None = None) -> frozenset[str]:
+    """Return the set of major SOL/stablecoin/LST base-token mints from config/major_tokens.json."""
+    target = Path(path) if path is not None else MAJOR_TOKENS_PATH
+    if not target.is_file():
+        raise BoardError(f"major token list not found: {target.name}", 4)
+    data = json.loads(target.read_text())
+    mints: set[str] = set()
+    for group in ("wrapped_sol", "stablecoins", "liquid_staking"):
+        for mint in data.get(group) or []:
+            if isinstance(mint, str) and mint:
+                mints.add(mint)
+    return frozenset(mints)
+
+
+def strip_network_prefix(token_id: str | None) -> str | None:
+    """Strip network prefix (e.g. 'solana_<mint>' -> '<mint>')."""
+    if not isinstance(token_id, str) or not token_id:
+        return None
+    return token_id.split("_", 1)[1] if "_" in token_id else token_id
 
 
 class BoardError(Exception):
@@ -110,10 +132,18 @@ def _iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def derive_pool(item: dict, rank: int, snapshot: datetime, dex_names: dict | None = None) -> dict:
+def derive_pool(
+    item: dict,
+    rank: int,
+    snapshot: datetime,
+    dex_names: dict | None = None,
+    major_mints: frozenset[str] | set[str] | None = None,
+) -> dict:
     a = item.get("attributes") if isinstance(item, dict) else None
     if not isinstance(a, dict):
         raise BoardError(f"rank {rank}: pool has no attributes object", 4)
+    if major_mints is None:
+        major_mints = load_major_mints()
     liq, liq_why = _dec(a.get("reserve_in_usd"))
     vol, vol_why = _dec(_get(a, "volume_usd.h24"))
     if liq is not None and liq < 0 and liq_why is None:
@@ -129,13 +159,19 @@ def derive_pool(item: dict, rank: int, snapshot: datetime, dex_names: dict | Non
         age, age_why = None, "pool_created_at is after the snapshot time"
     addr = a.get("address")
     name = a.get("name")
-    status, status_why = SNAPSHOT_ONLY, None
+    status, status_reason = SNAPSHOT_ONLY, None
     # PRODUCT.md rule 2 (decided 2 Dec): L85 rules that come from t0 data apply during the blackout.
-    # "Created after S", burn-in and major-pair need collector data this one sweep lacks, so they are not judged here.
+    # "Created after S" and burn-in need collector history this one sweep lacks, so they are judged in tracker/export.
     if age is not None and age > MAX_AGE_S:
-        status, status_why = "Not in study", "more than 48 hours old at the snapshot"
+        status, status_reason = "Not in study", "more than 48 hours old at the snapshot"
     elif liq is None or liq <= 0:
-        status, status_why = "Not in study", "liquidity at the snapshot was missing, 0 or negative"
+        status, status_reason = "Not in study", "liquidity at the snapshot was missing, 0 or negative"
+    elif a.get("launchpad_details") and a["launchpad_details"].get("completed") is not True:
+        status, status_reason = "Not in study", "non-graduated bonding-curve pool"
+    else:
+        base_mint = strip_network_prefix(_get(item, "relationships.base_token.data.id"))
+        if base_mint and base_mint in major_mints:
+            status, status_reason = "Not in study", "major pair (base token is SOL, stablecoin or LST)"
     dex = _get(item, "relationships.dex.data.id")
     return {
         "rank": rank,
@@ -155,7 +191,7 @@ def derive_pool(item: dict, rank: int, snapshot: datetime, dex_names: dict | Non
         "volume_h24_display": fmt_usd(vol),
         "volume_h24_note": vol_why,
         "status": status,
-        "status_reason": status_why,
+        "status_reason": status_reason,
     }
 
 
@@ -236,6 +272,7 @@ def build_board(raw_dir: Path, limit: int = 40) -> dict:
                 n = _get(inc, "attributes.name")
                 if isinstance(n, str) and n and isinstance(inc.get("id"), str):
                     dex_names[inc["id"]] = n
+    major_mints = load_major_mints()
     snapshot = min(times)  # the oldest page: the staleness clock starts there
     rank = 0
     for data in parsed_pages:
@@ -243,7 +280,7 @@ def build_board(raw_dir: Path, limit: int = 40) -> dict:
             rank += 1
             if rank > limit:
                 break
-            pools.append(derive_pool(item, rank, snapshot, dex_names))
+            pools.append(derive_pool(item, rank, snapshot, dex_names, major_mints=major_mints))
     return {
         "schema": 1,
         "network": "solana",

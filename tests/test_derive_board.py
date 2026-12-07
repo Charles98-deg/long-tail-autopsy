@@ -103,13 +103,20 @@ def test_fmt_age_edges(secs, shown):
     assert db.fmt_age(secs) == shown
 
 
-def test_hash_mismatch_is_refused(tmp_path):
+@pytest.mark.parametrize("page", [1, 2])
+def test_hash_mismatch_is_refused(tmp_path, page):
     raw = make_raw(tmp_path)
-    f = next(raw.rglob("*.raw"))
-    f.write_bytes(f.read_bytes().replace(b"SYNTH", b"SYNTX"))
+    # pick the page by its envelope, never by directory order
+    f = next(j.with_suffix(".raw") for j in sorted(raw.rglob("*.json"))
+             if json.loads(j.read_text())["params"]["page"] == page)
+    old = f.read_bytes()
+    tampered = old.replace(b"SOL", b"SOX", 1)
+    assert tampered != old, "the tamper must change the bytes"
+    f.write_bytes(tampered)
     with pytest.raises(db.BoardError) as e:
         db.build_board(raw)
     assert e.value.code == 3
+    assert f"page {page}" in str(e.value)
 
 
 def test_empty_store_and_gapped_pages_are_refused(tmp_path):
@@ -195,3 +202,70 @@ def test_non_finite_values_are_rejected_not_formatted():
     for bad in ("NaN", "Infinity", "-Infinity"):
         v, why = db._dec(bad)
         assert v is None and why == "not a finite number in the API response"
+
+
+@pytest.mark.parametrize("mint", [
+    "So11111111111111111111111111111111111111112",     # wrapped SOL
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",    # USDC
+    "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",    # JitoSOL (Sanctum LST)
+])
+def test_major_base_tokens_from_config_are_excluded(mint):
+    snap = datetime(2026, 12, 3, 12, 0, 0, tzinfo=timezone.utc)
+    item = {
+        "attributes": {
+            "name": "MAJOR / USDC",
+            "address": "C" * 40,
+            "pool_created_at": "2026-12-03T11:30:00Z",
+            "reserve_in_usd": "50000",
+            "volume_usd": {"h24": "120000"},
+        },
+        "relationships": {
+            "base_token": {"data": {"id": f"solana_{mint}", "type": "token"}},
+        },
+    }
+    p = db.derive_pool(item, 1, snap)
+    assert p["status"] == "Not in study"
+    assert "major pair" in p["status_reason"]
+
+
+def test_non_major_base_token_and_bonding_curve_rules():
+    snap = datetime(2026, 12, 3, 12, 0, 0, tzinfo=timezone.utc)
+    base_item = {
+        "attributes": {
+            "name": "SYNTHNEW / SOL",
+            "address": "D" * 40,
+            "pool_created_at": "2026-12-03T11:30:00Z",
+            "reserve_in_usd": "50000",
+            "volume_usd": {"h24": "120000"},
+        },
+        "relationships": {
+            "base_token": {"data": {"id": "solana_NonMajorSynthMint0000000000000000000001", "type": "token"}},
+            "quote_token": {"data": {"id": "solana_So11111111111111111111111111111111111111112", "type": "token"}},
+        },
+    }
+    ok_pool = db.derive_pool(base_item, 1, snap)
+    assert ok_pool["status"] == "Snapshot only"
+
+    bc_item = json.loads(json.dumps(base_item))
+    bc_item["attributes"]["launchpad_details"] = {"graduated": False}
+    bc_pool = db.derive_pool(bc_item, 1, snap)
+    assert bc_pool["status"] == "Not in study"
+    assert "bonding-curve" in bc_pool["status_reason"]
+
+
+def test_missing_major_token_list_is_refused(tmp_path):
+    with pytest.raises(db.BoardError, match="major"):
+        db.load_major_mints(tmp_path / "absent.json")
+
+
+@pytest.mark.parametrize("details,status", [
+    ({"completed": False}, "Not in study"),
+    ({"graduation_percentage": 80.1}, "Not in study"),
+    ({"completed": True}, "Snapshot only"),
+])
+def test_only_non_graduated_launchpad_pools_are_excluded(details, status):
+    item = {"id": "solana_P", "attributes": {
+        "address": "P", "name": "A / SOL", "reserve_in_usd": "100",
+        "pool_created_at": "2026-12-07T00:00:00Z", "launchpad_details": details}}
+    pool = db.derive_pool(item, 1, datetime(2026, 12, 7, 1, tzinfo=timezone.utc))
+    assert pool["status"] == status

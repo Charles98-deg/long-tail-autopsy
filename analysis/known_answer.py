@@ -12,7 +12,8 @@ import numpy as np
 
 from .estimator import (cluster_bootstrap_diff, km_cumulative_incidence,
                         set_count_matrices, unknown_as_collapsed)
-from .sim import expit, logit, simulate, true_difference
+from .sim import (expit, logit, simulate, simulate_varying_m,
+                  true_difference)
 
 
 def run_scenario(n_sets, p_c, p_t, frailty_sd=0.0, p_lost=0.0, informative=False,
@@ -50,6 +51,22 @@ def run_scenario(n_sets, p_c, p_t, frailty_sd=0.0, p_lost=0.0, informative=False
     }
 
 
+def run_varying_m(n_sets=147, effect=0.15, reps=300, n_boot=800, seed0=1000):
+    """0 to 3 controls per set, risk rising with the count. 147 sets gives about
+    110 comparable ones."""
+    est, cover, reject = [], [], []
+    for r in range(reps):
+        data = simulate_varying_m(n_sets, {0: 0.2, 1: 0.2, 2: 0.4, 3: 0.6},
+                                  effect, seed=seed0 + r)
+        mt, mc = set_count_matrices(*data, n_sets)
+        e, lo, hi = cluster_bootstrap_diff(mt, mc, n_boot=n_boot, seed=r)
+        est.append(e)
+        cover.append(lo <= effect <= hi)
+        reject.append(lo > 0 or hi < 0)
+    return {"truth": effect, "bias": float(np.mean(est) - effect),
+            "coverage": float(np.mean(cover)), "reject": float(np.mean(reject))}
+
+
 SCENARIOS = [
     ("null, no loss, no frailty", dict(n_sets=110, p_c=0.40, p_t=0.40)),
     ("null, frailty sd=1.0", dict(n_sets=110, p_c=0.40, p_t=0.40, frailty_sd=1.0)),
@@ -69,3 +86,6 @@ if __name__ == "__main__":
     for name, kw in SCENARIOS:
         r = run_scenario(reps=reps, **kw)
         print(f"{name:34s} {r['truth']:6.3f} {r['bias']:7.3f} {r['coverage']:6.2f} {r['reject']:7.2f} {r['truth_control_arm']:23.3f} {r['control_arm_censor_loss']:7.3f} {r['control_arm_loss_as_collapsed']:13.3f}")
+    for name, effect in [("0-3 controls, null", 0.0), ("0-3 controls, +15 pts", 0.15)]:
+        r = run_varying_m(effect=effect, reps=reps)
+        print(f"{name:34s} {r['truth']:6.3f} {r['bias']:7.3f} {r['coverage']:6.2f} {r['reject']:7.2f}")

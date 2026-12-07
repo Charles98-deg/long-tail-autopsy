@@ -218,3 +218,68 @@ Source: the Impeccable critique of `site/index.html` (dual-agent, 2 Dec). The ow
 | 7 | P3 | Solscan as a trailing link inside the row instead of its own 44 px row; a Reload button on the error and missing-snapshot states. | |
 
 Dependencies: #4 and #1 share the row layout, so build them together. #5 needs a rule for what "daemon is live" means in `board.json` (for example a `mode` field written by `derive_board.py`); undecided.
+
+## R7: late-start amendment, draft 1 (7 Dec 2026)
+
+Sent through `gemini_review`, workspace `amend-start-1207`: METHODOLOGY.md, the v0.5 draft and METHODOLOGY_START_DRAFT.md draft 1. Key scan clean. Question: attack the design (selection bias, leakage, artifacts, undeclared changes). Gemini verdict: **fix first**. Decisions below are Claude's; **the owner has not approved them**. Draft 2 has not been re-reviewed.
+
+| # | Issue | Sev | Decision and evidence |
+|---|---|---|---|
+| R7-1 | Post-entry readings of trending pools let outcomes be inferred before scoring; data-quality counts not stated as pooled | high | **Partly accepted.** Counts pooled over arms restored. Trending pools' own readings stay: L7 allows them and the approved pool screen shows them. Risk stated in item 6 |
+| R7-2 | A 10-page megafilter cap, sorted newest first, favours young controls | high | **Accepted.** Cap removed; L101 followed |
+| R7-3 | Burn-in removal: age truncation; 6h/1h exclusions silently lost; current sweep not excluded; post-window rule erased; require a prior sweep within 15 min | high | **Mostly accepted** (6h/1h pages kept for exclusion; current-or-earlier; sibling rule; post-window rule; age mix reported). **Rejected:** blocking enrolment after a gap; L150 already tests gaps |
+| R7-4 | Without G8, controls are pooled unweighted across 0 to 3 per set; relaxed and all-pool rules inconsistent | high | **Accepted.** Verified in `analysis/estimator.py` `cluster_bootstrap_diff`: counts are summed across sets with no 1/m weight. G8 written into item 18; G9 reporting added |
+| R7-5 | Retry rule contradicts L67, retries vanished pools, leaves 1 minute for the last check | high | **Accepted.** Item 14; runs to 15 Dec 01:00, scoring from 01:15 |
+| R7-6 | Pre-S pools and an undefined projection could crowd out primary events | high | **Accepted.** Item 15 |
+| R7-7 | Secondary outcomes "if time allows" break the freeze and the Holm family | med | **Accepted.** Family is three |
+| R7-8 | One window raises false-positive risk; under 100 sets still allowed a claim | med | **Accepted.** Item 5 |
+| R7-9 | Undeclared conflicts: logging S after freeze, Entry 2 dry-run, raw-table fields, L164, changelog row | med | **Accepted.** Items 1, 4, 13, 16 and the row |
+| R7-10 | `event_id` encoding underspecified | low | **Accepted.** Item 10b |
+
+## R8: amendment draft 2 and the code diff (7 Dec 2026)
+
+Three reviewers: Gemini (`amend-start-1207-r2`, key scan clean), ecc:code-reviewer, ecc:security-reviewer. Verdicts on draft 2: **all three said fix first**. Code: Gemini fix first; code-reviewer ship; security push ship, design fix first. Decisions are Claude's; **the owner has not approved them**.
+
+| # | Finding (who) | Decision |
+|---|---|---|
+| R8-1 | Stopping checks at collapse forces labels to be computed and leaks them through progress (all three) | Accepted: all five checks always run (items 6, 9) |
+| R8-2 | Public control names let anyone rebuild the comparison (security) | Accepted, **changes an approved screen**: count only until scoring (item 6). Owner's call |
+| R8-3 | Censoring lists and poll undefined; item 8 contradicted L106 (Gemini, code) | Accepted (item 11) |
+| R8-4 | Censoring is informative without IPCW (Gemini) | Partly: no IPCW; sensitivity without censoring (item 11) |
+| R8-5 | Control reuse and shared tokens break resampling independence (Gemini, code) | Accepted (item 15) |
+| R8-6 | Split cells, retries, run failure, guard, S, run_id ambiguous (Gemini, code) | Accepted (items 1, 8, 16 to 21) |
+| R8-7 | Control with no reading drops or under-weights a set (Gemini, code) | Accepted; code and test |
+| R8-8 | List-censored controls counted as collapsed in the Unknown bound (Gemini) | Accepted; code and test |
+| R8-9 | Missing major-token file silently disables the rule (all three) | Accepted; code and test |
+| R8-10 | Graduated launchpad pools wrongly excluded (all three) | Accepted. CoinGecko Pro OpenAPI: `launchpad_details` has a `completed` flag. Whether pool responses send it for graduated pools is **unverified**; the rule is right either way |
+| R8-11 | `n_boot` default 2000 against L130's 5,000; poll index and set id unchecked | Accepted; code and tests |
+| R8-12 | Undeclared conflicts L147, L149, L150, L131, L134, Holm p-value, scoring script (Gemini, code) | Accepted (items 4, 5, 25 to 30) |
+| R8-13 | `probe.yml` uploads a raw response in a public repo (security) | Accepted: upload step removed |
+| R8-14 | Anon grants, function invocation secret, key never in URL, no redirects, hash chain, safe view, text-only rendering (security) | Not amendment text. **Required before switch-on** (Step 2). Daily hash publication: not built, not claimed |
+| R8-15 | Per-pool liquidity on a public page may be redistribution (security) | Open: permission unverified (L173). Decide at Step 5 |
+| R8-16 | Add frailty and loss to the varying-m simulation (Gemini) | Open: before the freeze |
+| R8-17 | Subtractive risk-set rounding in the KM (Gemini) | Rejected: no wrong value shown; hand-worked fractional tests pass |
+| R8-18 | `collector/tracker.py` implements none of the new rules (code) | Accepted: not used and not ported as is; stays uncommitted |
+| R8-19 | Final round on draft 3: security ship; code ship; amendment fix first with five wording points (sets per outcome, Unknown bound and 15% label, repeated selection baseline, window edge, migration) (code) | All accepted (items 18, 20, 23, 24, 28). Bootstrap p-value of item 25 still to be coded **before the tag** |
+
+## R9: Gemini final gate on draft 3 (7 Dec 2026)
+
+First attempt timed out at 300 s; retried with a smaller packet (`amend-start-1207-r3b`, without the v0.5 draft, sent before the R8-19 wording). Verdict: **fix first**.
+
+| # | Point | Decision |
+|---|---|---|
+| R9-1 | Entries 1, 3, 4 undefined | Rejected as stated (they are in the committed v0.5 draft, not sent). Commit hash now named |
+| R9-2 | Gaps before a later valid check ambiguous | Accepted as a clarification following Entry 1; its contiguous rule rejected |
+| R9-3 | Unknown bound and failed requests ambiguous | Accepted: Unknown defined by cause-independent rule; bound before comparability (matches code). Its code change rejected |
+| R9-4 | Sets per outcome; migration share | Accepted (items 23, 28) |
+| R9-5 | Repeated selection against L106 | Partly: departure declared, sensitivity drops those sets |
+
+These last wordings were **not re-reviewed**. Calibration (300 reps, synthetic, 0 to 3 controls): null bias -0.005, coverage 0.96, false positives 0.04; +15 points bias 0.003, coverage 0.94.
+
+## R10: Gemini on the last edits only (7 Dec 2026)
+
+Packet `amend-start-1207-final`. First pass: points 1, 2, 3, 5 resolved; point 4 not (migration share could be computed three ways). Accepted; its wording applied to items 23 and 28. Second pass on that change only: **VERDICT: ship**, noting one non-blocking phrasing difference ("counted token collapse" against "token collapse" for censored controls).
+
+## R11: two-level call brake, item 21 (7 Dec 2026)
+
+Owner decision: 15,000 a day stops new entries and control searches, keeps due checks; 20,000 stops everything and alerts. This replaces "checks never stop" in the reviewed draft. Packet `amend-brake-1207`, three passes: **fix first** (edges: mid-run checking, pending retries, `/key` denominator, L73), **fix first** (undeclared overrides, restart run, `/key` failure, check order), **ship**. All points accepted; check order changed from address to due time then address. The third prompt told the reviewer that improbable edge cases handled as a reported deviation are not blockers. This item had no separate code-reviewer or security-reviewer pass.
