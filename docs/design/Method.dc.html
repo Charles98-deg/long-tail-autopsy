@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Method</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F7F4EC}
+a{color:#0B6B66}a:hover{color:#16130F}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1400px; box-sizing: border-box; background: #F7F4EC; color: #16130F; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column">
+
+<header style="padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #16130F">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4656">Method</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.25">How we measure it, in five steps</h1>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4656">These rules were written down and published before any data came in, so the answer can't be bent to fit a story. Anyone can check them or run them again.</p>
+</header>
+
+<ol style="list-style: none; margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="5">
+<li style="display: flex; gap: 12px">
+<span style="flex-shrink: 0; width: 28px; height: 28px; border: 1px solid #16130F; border-radius: 2px; display: flex; align-items: center; justify-content: center; font-family: ui-monospace, Menlo, monospace; font-size: 14px; font-weight: 700">{{ s.n }}</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 16px; font-weight: 700; line-height: 1.3">{{ s.title }}</div>
+<div style="font-size: 14px; line-height: 1.5; color: #3B4656">{{ s.body }}</div>
+</div>
+</li>
+</sc-for>
+</ol>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">Honest limits</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 6px; color: #16130F">
+<li>Only about 1 in 4 trending pools is young enough to count. Older ones are shown but not counted.</li>
+<li>"Money in the pool" is what CoinGecko reports. It falls when the price falls, even if nobody pulled liquidity.</li>
+<li>A few days of data can show a difference. It can't prove why it happens.</li>
+</ul>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-size: 16px">Record</h2>
+<sc-for list="{{ record }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: baseline; gap: 6px; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px">
+<span>{{ r.k }}</span>
+<span style="flex: 1; border-bottom: 1px dotted #8A8578; transform: translateY(-4px)"></span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px">{{ r.v }}</span>
+</div>
+</sc-for>
+<a href="https://github.com/Charles98-deg/long-tail-autopsy" style="margin-top: 8px; min-height: 44px; display: flex; align-items: center; font-size: 14px">Full method and every change, on GitHub ↗</a>
+</section>
+
+<div style="padding: 0 16px 16px; font-size: 12px; line-height: 1.5; color: #3B4656">Not trading advice. <a href="https://www.coingecko.com/en/api">Powered by CoinGecko</a> · Data provided by CoinGecko</div>
+
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #16130F">
+<a href="Main.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Board</a>
+<a href="Finding.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Finding</a>
+<a href="Method.dc.html" aria-current="page" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #16130F; text-decoration: none; border-top: 3px solid #0B6B66">Method</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      steps: [
+        { n: 1, title: 'Watch the list', body: "Every 15 minutes we read CoinGecko's Solana trending list, the top 40 pools." },
+        { n: 2, title: 'Pick the young ones', body: 'A pool enters the study the first time it trends while it is 48 hours old or younger.' },
+        { n: 3, title: 'Find two lookalikes', body: "At that moment we pick two pools of similar age and size that are not trending. They're the comparison." },
+        { n: 4, title: 'Check back five times', body: 'We read how much money is in every pool at 1h, 6h, 24h, 48h and 72h after entry.' },
+        { n: 5, title: 'Count "lost its money"', body: "A pool lost its money if, at the same check, both the pool and the token's money across all its pools fell to 20% or less of the entry value. We count this once, on 15 Dec." }
+      ],
+      record: [
+        { k: 'First version published', v: '1 Dec 2026' },
+        { k: 'Current version fixed', v: '[date] · [commit]' },
+        { k: 'Changes since', v: '[N], each dated' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

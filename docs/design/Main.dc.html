@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live Board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F7F4EC}
+a{color:#0B6B66}a:hover{color:#16130F}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1760px; box-sizing: border-box; background: #F7F4EC; color: #16130F; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column">
+
+<header style="padding: 20px 16px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #16130F">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+<div style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">Trending Autopsy</div>
+<div style="font-size: 12px; color: #3B4656">Solana · CoinGecko</div>
+</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700">What happens to Solana pools after they trend?</h1>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4656">These pools just started trending on CoinGecko. We follow each young one for 72 hours, next to lookalike pools that didn't trend.</p>
+<div style="font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 12px; color: #3B4656; border-top: 1px dotted #8A8578; padding-top: 8px">Snapshot 2 Dec 2026 21:34:09 UTC · 2h 11m old</div>
+</header>
+
+<div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 6px">
+<label for="find" style="font-size: 12px; font-weight: 600; color: #3B4656">Find a pool we follow</label>
+<input id="find" type="search" placeholder="Token name or pool address" style="height: 44px; box-sizing: border-box; border: 1px solid #16130F; border-radius: 2px; background: #FFFDF7; padding: 0 12px; font-size: 16px; color: #16130F">
+</div>
+
+<div style="padding: 8px 16px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #D9D3C5">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">In the study · 10</h2>
+<div style="font-size: 12px; color: #3B4656">ranked by CoinGecko</div>
+</div>
+
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+<a href="Pool.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #D9D3C5; text-decoration: none; color: #16130F; min-height: 44px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 8px; min-width: 0">
+<span style="font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #3B4656; width: 28px; flex-shrink: 0">#{{ r.rank }}</span>
+<span style="font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.name }}</span>
+</div>
+<span style="font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; font-variant-numeric: tabular-nums; flex-shrink: 0">{{ r.liq }}</span>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 8px; padding-left: 36px; font-size: 12px; color: #3B4656">
+<span>{{ r.dex }} · <span style="font-family: ui-monospace, Menlo, Consolas, monospace">{{ r.addr }}</span></span>
+<span style="font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums">age {{ r.age }} · vol {{ r.vol }}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding-left: 36px">
+<span style="font-size: 12px; font-weight: 700; color: #0B6B66; border: 1px solid #0B6B66; border-radius: 2px; padding: 1px 6px">Tracking</span>
+<span aria-label="1 of 6 readings taken" role="img" style="display: flex; gap: 4px">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: #0B6B66"></span>
+<span style="width: 10px; height: 10px; border-radius: 5px; border: 1px solid #8A8578; box-sizing: border-box"></span>
+<span style="width: 10px; height: 10px; border-radius: 5px; border: 1px solid #8A8578; box-sizing: border-box"></span>
+<span style="width: 10px; height: 10px; border-radius: 5px; border: 1px solid #8A8578; box-sizing: border-box"></span>
+<span style="width: 10px; height: 10px; border-radius: 5px; border: 1px solid #8A8578; box-sizing: border-box"></span>
+<span style="width: 10px; height: 10px; border-radius: 5px; border: 1px solid #8A8578; box-sizing: border-box"></span>
+</span>
+<span style="font-size: 12px; color: #3B4656">1 of 6 checks</span>
+</div>
+</a>
+</sc-for>
+
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #D9D3C5">
+<button type="button" style="min-height: 44px; border: 1px dashed #3B4656; border-radius: 2px; background: transparent; font-size: 14px; color: #16130F; text-align: left; padding: 10px 12px">+ 30 older trending pools (not in the study) · Show</button>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #3B4656">The study only follows pools 48 hours old or younger when they first trend. Older pools are listed so the board matches CoinGecko's list, but they are not counted.</p>
+</div>
+
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<a href="Finding.dc.html" style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid #16130F; border-radius: 2px; text-decoration: none; color: #16130F; font-size: 14px; font-weight: 600">The answer comes out on 15 Dec <span aria-hidden="true">→</span></a>
+<div style="font-size: 12px; line-height: 1.5; color: #3B4656">Not trading advice. "Liquidity" is the money in the pool as CoinGecko reports it.</div>
+<div style="font-size: 12px; color: #16130F"><a href="https://www.coingecko.com/en/api">Powered by CoinGecko</a> · Data provided by CoinGecko</div>
+</div>
+
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #16130F; background: #F7F4EC">
+<a href="Main.dc.html" aria-current="page" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #16130F; text-decoration: none; border-top: 3px solid #0B6B66">Board</a>
+<a href="Finding.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Finding</a>
+<a href="Method.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Method</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rows: [
+        { rank: 1, name: 'Warren / BRK.Bx', dex: 'Raydium', addr: '3xwC…e391', age: '22h 16m', liq: '$122,958', vol: '$8.46M' },
+        { rank: 4, name: 'Jellykit / SOL', dex: 'PumpSwap', addr: 'uGJx…jwBU', age: '13h 47m', liq: '$64,663', vol: '$5.08M' },
+        { rank: 6, name: 'BUFFETT / BRK.Bx', dex: 'PumpSwap', addr: 'HbF4…8y4j', age: '22h 27m', liq: '$18,669', vol: '$6.05M' },
+        { rank: 10, name: 'CatBoy / SOL', dex: 'PumpSwap', addr: 'EvsN…Qp6b', age: '21h 16m', liq: '$101,031', vol: '$2.20M' },
+        { rank: 18, name: 'BUFFETTCOIN / SOL', dex: 'PumpSwap', addr: 'BWLs…9nhi', age: '22h 31m', liq: '$8,058', vol: '$4.58M' },
+        { rank: 20, name: 'BUFFETT / SOL', dex: 'PumpSwap', addr: 'H17P…t62p', age: '19h 57m', liq: '$2,198', vol: '$1.24M' },
+        { rank: 23, name: 'CAN / KOx', dex: 'PumpSwap', addr: 'FHVp…hyPv', age: '18h 28m', liq: '$5,759', vol: '$1.03M' },
+        { rank: 25, name: 'BUFFETT / SOL', dex: 'PumpSwap', addr: '8FZV…ZdeZ', age: '4h 27m', liq: '$85,260', vol: '$2.02M' },
+        { rank: 28, name: 'Forever / SOL', dex: 'PumpSwap', addr: 'bqgJ…QRsi', age: '20h 51m', liq: '$6,745', vol: '$1.15M' },
+        { rank: 40, name: 'WEIRDCORE / SOL', dex: 'PumpSwap', addr: '8Emc…NNKZ', age: '1d 10h', liq: '$46,165', vol: '$597,005' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

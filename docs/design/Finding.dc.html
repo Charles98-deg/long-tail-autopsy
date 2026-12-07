@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finding — before 15 Dec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F7F4EC}
+a{color:#0B6B66}a:hover{color:#16130F}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1240px; box-sizing: border-box; background: #F7F4EC; color: #16130F; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column">
+
+<header style="padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #16130F">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4656">Finding · not out yet</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.25">When a young Solana pool starts trending on CoinGecko, is it more likely to lose its money?</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45">The study is running. The answer comes out on <strong>15 Dec 2026</strong>.</p>
+</header>
+
+<section style="padding: 16px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-size: 16px">Being followed right now</h2>
+<sc-for list="{{ counts }}" as="c" hint-placeholder-count="4">
+<div style="display: flex; align-items: baseline; gap: 6px; padding: 8px 0; font-size: 14px; border-bottom: 1px solid #E6E0D2">
+<span>{{ c.k }}</span>
+<span style="flex: 1; border-bottom: 1px dotted #8A8578; transform: translateY(-4px)"></span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums">{{ c.v }}</span>
+</div>
+</sc-for>
+<div style="margin-top: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3B4656">Updated every 15 min · last [time] UTC</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px">Why there's no running score</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4656">A score that moves every hour tempts people to stop the moment it looks good. So the rules were fixed before any data came in, and the answer is counted once, after the last 72-hour check.</p>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid #16130F; border-radius: 2px; background: #FFFDF7">
+<div style="font-size: 12px; font-weight: 700">Rules fixed on</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 14px">[date] · commit [hash]</div>
+<a href="Method.dc.html" style="font-size: 14px; min-height: 44px; display: flex; align-items: center">Read the method in plain English →</a>
+</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px">Timeline</h2>
+<sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+<div style="display: flex; gap: 12px; font-size: 14px; line-height: 1.4">
+<span style="width: 64px; flex-shrink: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3B4656; padding-top: 2px">{{ s.when }}</span>
+<span>{{ s.what }}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<a href="[result alert link]" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: #0B6B66; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Get the answer on 15 Dec</a>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #3B4656">For writers and researchers: you'll get the result, the method and a citation line the moment it's out.</p>
+</section>
+
+<div style="padding: 0 16px 16px; font-size: 12px; line-height: 1.5; color: #3B4656">Not trading advice. <a href="https://www.coingecko.com/en/api">Powered by CoinGecko</a> · Data provided by CoinGecko</div>
+
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #16130F">
+<a href="Main.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Board</a>
+<a href="Finding.dc.html" aria-current="page" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #16130F; text-decoration: none; border-top: 3px solid #0B6B66">Finding</a>
+<a href="Method.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Method</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      counts: [
+        { k: 'Trending pools', v: '[N]' },
+        { k: 'Lookalikes that did not trend', v: '[N]' },
+        { k: 'Check-ins done', v: '[N]' },
+        { k: 'Check-ins missed', v: '[N]' }
+      ],
+      steps: [
+        { when: '[start]', what: 'Watcher switched on. Pools start entering the study.' },
+        { when: '11 Dec', what: 'Last day a pool can enter, so every one gets its full 72 hours.' },
+        { when: '14 Dec', what: 'Last 72-hour check-ins.' },
+        { when: '15 Dec', what: 'The answer is counted once and published here.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

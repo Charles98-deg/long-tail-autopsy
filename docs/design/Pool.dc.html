@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pool page — tracking</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F7F4EC}
+a{color:#0B6B66}a:hover{color:#16130F}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1360px; box-sizing: border-box; background: #F7F4EC; color: #16130F; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column">
+
+<div style="padding: 12px 16px; border-bottom: 1px solid #D9D3C5"><a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none">← Board</a></div>
+
+<section style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 8px; align-items: center">
+<span style="font-size: 12px; font-weight: 700; color: #0B6B66; border: 1px solid #0B6B66; border-radius: 2px; padding: 1px 6px">Tracking</span>
+<span style="font-size: 12px; color: #3B4656">1 of 6 checks · next in about 1h</span>
+</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.2">Jellykit / SOL</h1>
+<div style="display: flex; align-items: center; gap: 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #3B4656">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">uGJxymSRLaYrFMk2PKM4x9Q2oCFmYt3cKaQDvtcjwBU</span>
+<button type="button" aria-label="Copy pool address" style="flex-shrink: 0; min-width: 44px; min-height: 44px; border: 1px solid #8A8578; border-radius: 2px; background: transparent; font-size: 12px; color: #16130F">Copy</button>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4656">This pool started trending on CoinGecko when it was 13h 47m old. We check how much money is left in it at 1h, 6h, 24h, 48h and 72h after that.</p>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">Money left in the pool</h2>
+<div role="img" aria-label="Chart: one reading so far, 64,663 dollars at entry. Five checks still to come." style="position: relative; height: 170px; border: 1px solid #D9D3C5; background: #FFFDF7">
+<div style="position: absolute; left: 44px; right: 8px; top: 16px; border-top: 1px solid #D9D3C5"></div>
+<div style="position: absolute; left: 44px; right: 8px; top: 122px; border-top: 1px dashed #16130F"></div>
+<div style="position: absolute; left: 4px; top: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3B4656">100%</div>
+<div style="position: absolute; left: 4px; top: 114px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #16130F">20%</div>
+<div style="position: absolute; right: 8px; top: 126px; font-size: 12px; color: #16130F">below this = lost 80%+</div>
+<div style="position: absolute; left: 39px; top: 11px; width: 10px; height: 10px; border-radius: 5px; background: #0B6B66"></div>
+<div style="position: absolute; left: 44px; right: 8px; bottom: 6px; display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3B4656"><span>entry</span><span>1h</span><span>6h</span><span>24h</span><span>48h</span><span>72h</span></div>
+</div>
+<div style="font-size: 12px; color: #3B4656">Dots are real check-ins only. We draw no line between checks.</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-size: 16px">Check-ins</h2>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="6">
+<div style="display: flex; align-items: baseline; gap: 6px; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px">
+<span style="width: 44px; font-weight: 700">{{ c.label }}</span>
+<span style="flex: 1; border-bottom: 1px dotted #8A8578; transform: translateY(-4px)"></span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; color: {{ c.color }}">{{ c.value }}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">Lookalikes that did not trend</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4656">Two pools of similar age and size, chosen the moment this one entered. Comparing with them is what makes this a test, not a list of rugs.</p>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #E6E0D2">
+<div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px"><span>[Lookalike 1 name]</span><span style="color: #3B4656">Tracking · 1 of 6</span></div>
+<div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px"><span>[Lookalike 2 name]</span><span style="color: #3B4656">Tracking · 1 of 6</span></div>
+</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-size: 16px">At entry</h2>
+<sc-for list="{{ facts }}" as="f" hint-placeholder-count="4">
+<div style="display: flex; align-items: baseline; gap: 6px; padding: 6px 0; font-size: 14px">
+<span style="color: #3B4656">{{ f.k }}</span>
+<span style="flex: 1; border-bottom: 1px dotted #8A8578; transform: translateY(-4px)"></span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums">{{ f.v }}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="padding: 0 16px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<a href="https://solscan.io/account/uGJxymSRLaYrFMk2PKM4x9Q2oCFmYt3cKaQDvtcjwBU" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #16130F; border-radius: 2px; font-size: 14px; color: #16130F; text-decoration: none">View on Solscan ↗</a>
+<button type="button" style="min-height: 44px; border: 0; border-radius: 2px; background: #0B6B66; color: #FFFFFF; font-size: 14px; font-weight: 600">Share this pool</button>
+</div>
+
+<div style="padding: 0 16px 16px; font-size: 12px; line-height: 1.5; color: #3B4656">Not trading advice. <a href="https://www.coingecko.com/en/api">Powered by CoinGecko</a> · Data provided by CoinGecko</div>
+
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #16130F">
+<a href="Main.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #16130F; text-decoration: none; border-top: 3px solid #0B6B66">Board</a>
+<a href="Finding.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Finding</a>
+<a href="Method.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Method</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1360}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const wait = '#3B4656', ink = '#16130F';
+    return {
+      checks: [
+        { label: 'Entry', value: '$64,663 · 2 Dec 21:34 UTC', color: ink },
+        { label: '1h', value: 'waiting', color: wait },
+        { label: '6h', value: 'waiting', color: wait },
+        { label: '24h', value: 'waiting', color: wait },
+        { label: '48h', value: 'waiting', color: wait },
+        { label: '72h', value: 'waiting', color: wait }
+      ],
+      facts: [
+        { k: 'Exchange', v: 'PumpSwap' },
+        { k: 'Rank on the list', v: '#4' },
+        { k: 'Age', v: '13h 47m' },
+        { k: '24h trading volume', v: '$5.08M' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

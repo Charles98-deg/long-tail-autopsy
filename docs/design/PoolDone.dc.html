@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pool page — after 72h (example)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F7F4EC}
+a{color:#0B6B66}a:hover{color:#16130F}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1300px; box-sizing: border-box; background: #F7F4EC; color: #16130F; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column">
+
+<div style="background: #16130F; color: #F7F4EC; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; text-align: center; padding: 6px">EXAMPLE — NOT REAL DATA</div>
+<div style="padding: 12px 16px; border-bottom: 1px solid #D9D3C5"><a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: none">← Board</a></div>
+
+<section style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 8px; align-items: center">
+<span style="font-size: 12px; font-weight: 700; color: #F7F4EC; background: #16130F; border-radius: 2px; padding: 2px 6px">Lost 80%+</span>
+<span style="font-size: 12px; color: #3B4656">72h complete · 6 of 6 checks</span>
+</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.2">SAMPLE / SOL</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45; font-weight: 600">By the 24h check, 85% of the money in this pool was gone, and it never came back.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #3B4656">"Lost 80%+" means the pool and the token's money across all its pools both fell to 20% or less of the entry value at the same check. It can be a rug pull or a price crash: this page doesn't say which.</p>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">Money left in the pool</h2>
+<div role="img" aria-label="Chart: 100% at entry, 89% at 1h, 51% at 6h, 15% at 24h, 11% at 48h, 11% at 72h." style="position: relative; height: 170px; border: 1px solid #D9D3C5; background: #FFFDF7">
+<div style="position: absolute; left: 44px; right: 8px; top: 16px; border-top: 1px solid #D9D3C5"></div>
+<div style="position: absolute; left: 44px; right: 8px; top: 122px; border-top: 1px dashed #16130F"></div>
+<div style="position: absolute; left: 4px; top: 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3B4656">100%</div>
+<div style="position: absolute; left: 4px; top: 114px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #16130F">20%</div>
+<div style="position: absolute; left: 39px; top: 11px; width: 10px; height: 10px; border-radius: 5px; background: #0B6B66"></div>
+<div style="position: absolute; left: 100px; top: 26px; width: 10px; height: 10px; border-radius: 5px; background: #0B6B66"></div>
+<div style="position: absolute; left: 161px; top: 76px; width: 10px; height: 10px; border-radius: 5px; background: #0B6B66"></div>
+<div style="position: absolute; left: 223px; top: 124px; width: 10px; height: 10px; border-radius: 5px; background: #16130F"></div>
+<div style="position: absolute; left: 284px; top: 128px; width: 10px; height: 10px; border-radius: 5px; background: #16130F"></div>
+<div style="position: absolute; left: 345px; top: 129px; width: 10px; height: 10px; border-radius: 5px; background: #16130F"></div>
+<div style="position: absolute; left: 44px; right: 8px; bottom: 6px; display: flex; justify-content: space-between; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #3B4656"><span>entry</span><span>1h</span><span>6h</span><span>24h</span><span>48h</span><span>72h</span></div>
+</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column">
+<h2 style="margin: 0 0 8px; font-size: 16px">Check-ins</h2>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="6">
+<div style="display: flex; align-items: baseline; gap: 6px; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px">
+<span style="width: 44px; font-weight: 700">{{ c.label }}</span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums">{{ c.value }}</span>
+<span style="flex: 1; border-bottom: 1px dotted #8A8578; transform: translateY(-4px)"></span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; font-weight: {{ c.weight }}">{{ c.pct }}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">Lookalikes that did not trend</h2>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #E6E0D2">
+<div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px"><span>LOOKA / SOL</span><span>No 80% drop seen · 64% left</span></div>
+<div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px"><span>ALIKE / SOL</span><span style="font-weight: 700">Lost 80%+ · at 48h</span></div>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #3B4656">One pool on its own proves nothing. The Finding page compares every trending pool with its lookalikes.</p>
+</section>
+
+<div style="padding: 0 16px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<a href="https://solscan.io" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #16130F; border-radius: 2px; font-size: 14px; color: #16130F; text-decoration: none">View on Solscan ↗</a>
+<button type="button" style="min-height: 44px; border: 0; border-radius: 2px; background: #0B6B66; color: #FFFFFF; font-size: 14px; font-weight: 600">Share this pool</button>
+</div>
+<a href="Finding.dc.html" style="margin: 0 16px 16px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border: 1px solid #16130F; border-radius: 2px; font-size: 14px; font-weight: 600; color: #16130F; text-decoration: none">See the overall finding <span aria-hidden="true">→</span></a>
+
+<div style="padding: 0 16px 16px; font-size: 12px; line-height: 1.5; color: #3B4656">Not trading advice. <a href="https://www.coingecko.com/en/api">Powered by CoinGecko</a> · Data provided by CoinGecko</div>
+
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #16130F">
+<a href="Main.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #16130F; text-decoration: none; border-top: 3px solid #0B6B66">Board</a>
+<a href="Finding.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Finding</a>
+<a href="Method.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Method</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      checks: [
+        { label: 'Entry', value: '$80,000', pct: '100%', weight: 400 },
+        { label: '1h', value: '$71,200', pct: '89%', weight: 400 },
+        { label: '6h', value: '$40,800', pct: '51%', weight: 400 },
+        { label: '24h', value: '$12,000', pct: '15% · line crossed', weight: 700 },
+        { label: '48h', value: '$9,100', pct: '11%', weight: 400 },
+        { label: '72h', value: '$8,800', pct: '11%', weight: 400 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

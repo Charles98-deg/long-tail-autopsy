@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Finding — after 15 Dec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#F7F4EC}
+a{color:#0B6B66}a:hover{color:#16130F}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1400px; box-sizing: border-box; background: #F7F4EC; color: #16130F; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; display: flex; flex-direction: column">
+
+<header style="padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid #16130F">
+<div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #3B4656">Finding · published 15 Dec 2026</div>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.25">[X]% of young Solana pools lost 80% or more of their money within 3 days of trending on CoinGecko.</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.45">For lookalike pools that didn't trend, it was [Y]%.</p>
+</header>
+
+<section style="padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div style="border: 1px solid #16130F; border-radius: 2px; padding: 12px; background: #FFFDF7; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; color: #3B4656">Trending pools</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 24px; font-weight: 700">[X]%</div>
+<div style="font-size: 12px; color: #3B4656">lost 80%+ · of [n]</div>
+</div>
+<div style="border: 1px solid #D9D3C5; border-radius: 2px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; color: #3B4656">Lookalikes</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 24px; font-weight: 700">[Y]%</div>
+<div style="font-size: 12px; color: #3B4656">lost 80%+ · of [m]</div>
+</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column">
+<sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+<div style="display: flex; align-items: baseline; gap: 6px; padding: 8px 0; border-bottom: 1px solid #E6E0D2; font-size: 14px">
+<span>{{ s.k }}</span>
+<span style="flex: 1; border-bottom: 1px dotted #8A8578; transform: translateY(-4px)"></span>
+<span style="font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums">{{ s.v }}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">What this does and doesn't say</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 6px">
+<li>It covers pools 48 hours old or younger that entered CoinGecko's Solana trending top 40 between [start] and 11 Dec 2026.</li>
+<li>"Lost its money" includes rug pulls and price crashes. It doesn't tell them apart.</li>
+<li>It shows what happened, not why. It is not trading advice.</li>
+</ul>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h2 style="margin: 0; font-size: 16px">Cite this</h2>
+<button type="button" style="min-height: 44px; min-width: 64px; border: 1px solid #16130F; border-radius: 2px; background: transparent; font-size: 14px; color: #16130F">Copy</button>
+</div>
+<div style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.6; padding: 12px; border: 1px solid #D9D3C5; background: #FFFDF7">Trending Autopsy (2026). [X]% of young trending Solana pools lost 80%+ of their liquidity within 72h, vs [Y]% of matched non-trending pools. Pre-registered; rules fixed [date]. [link]</div>
+</section>
+
+<section style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px">Download</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<a href="[summary.csv]" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #16130F; border-radius: 2px; font-size: 14px; color: #16130F; text-decoration: none">Summary (CSV)</a>
+<a href="Method.dc.html" style="min-height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #16130F; border-radius: 2px; font-size: 14px; color: #16130F; text-decoration: none">Method</a>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #3B4656">Only our summary numbers. CoinGecko's raw data is not shared, as its terms require.</p>
+<button type="button" style="min-height: 48px; border: 0; border-radius: 2px; background: #0B6B66; color: #FFFFFF; font-size: 16px; font-weight: 600">Share the finding</button>
+</section>
+
+<div style="padding: 0 16px 16px; font-size: 12px; line-height: 1.5; color: #3B4656"><a href="https://www.coingecko.com/en/api">Powered by CoinGecko</a> · Data provided by CoinGecko</div>
+
+<nav style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #16130F">
+<a href="Main.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Board</a>
+<a href="FindingAfter.dc.html" aria-current="page" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #16130F; text-decoration: none; border-top: 3px solid #0B6B66">Finding</a>
+<a href="Method.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #3B4656; text-decoration: none">Method</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      stats: [
+        { k: 'Difference', v: '[D] points' },
+        { k: '95% range of the difference', v: '[lo] to [hi]' },
+        { k: 'Pools compared', v: '[n] + [m]' },
+        { k: 'Check-ins missed', v: '[N] of [total]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
