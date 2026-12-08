@@ -1,0 +1,335 @@
+{
+  "board_v": {
+    "fields": [
+      {
+        "name": "pool_address",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Solana pool address; the row's key"
+      },
+      {
+        "name": "pool_name",
+        "type": "text",
+        "nullable": true,
+        "meaning": "Name as CoinGecko sent it. Untrusted text"
+      },
+      {
+        "name": "dex_id",
+        "type": "text",
+        "nullable": true,
+        "meaning": "Exchange id, for example pumpswap"
+      },
+      {
+        "name": "rank_at_entry",
+        "type": "integer",
+        "nullable": false,
+        "meaning": "Rank on the trending list when it entered"
+      },
+      {
+        "name": "t0",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "Entry time, UTC"
+      },
+      {
+        "name": "age_at_t0_s",
+        "type": "bigint",
+        "nullable": false,
+        "meaning": "Pool age at entry, seconds"
+      },
+      {
+        "name": "w",
+        "type": "numeric",
+        "nullable": false,
+        "meaning": "Share of the token's liquidity in this pool at entry"
+      },
+      {
+        "name": "group_label",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Main or outside group, set at entry",
+        "values": [
+          "Main group",
+          "Outside main group"
+        ]
+      },
+      {
+        "name": "control_count",
+        "type": "integer",
+        "nullable": false,
+        "meaning": "How many lookalikes. Never which ones"
+      },
+      {
+        "name": "l0_usd",
+        "type": "numeric",
+        "nullable": false,
+        "meaning": "Pool liquidity at entry, US dollars"
+      },
+      {
+        "name": "chk_1h_state",
+        "type": "text",
+        "nullable": false,
+        "meaning": "1h check",
+        "values": [
+          "read",
+          "missed (request failed)",
+          "not yet due"
+        ]
+      },
+      {
+        "name": "chk_1h_l_usd",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Pool liquidity at the 1h check; null if not read or no value came back"
+      },
+      {
+        "name": "chk_6h_state",
+        "type": "text",
+        "nullable": false,
+        "meaning": "6h check",
+        "values": [
+          "read",
+          "missed (request failed)",
+          "not yet due"
+        ]
+      },
+      {
+        "name": "chk_6h_l_usd",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Pool liquidity at the 6h check; null if not read or no value came back"
+      },
+      {
+        "name": "chk_24h_state",
+        "type": "text",
+        "nullable": false,
+        "meaning": "24h check",
+        "values": [
+          "read",
+          "missed (request failed)",
+          "not yet due"
+        ]
+      },
+      {
+        "name": "chk_24h_l_usd",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Pool liquidity at the 24h check; null if not read or no value came back"
+      },
+      {
+        "name": "chk_48h_state",
+        "type": "text",
+        "nullable": false,
+        "meaning": "48h check",
+        "values": [
+          "read",
+          "missed (request failed)",
+          "not yet due"
+        ]
+      },
+      {
+        "name": "chk_48h_l_usd",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Pool liquidity at the 48h check; null if not read or no value came back"
+      },
+      {
+        "name": "chk_72h_state",
+        "type": "text",
+        "nullable": false,
+        "meaning": "72h check",
+        "values": [
+          "read",
+          "missed (request failed)",
+          "not yet due"
+        ]
+      },
+      {
+        "name": "chk_72h_l_usd",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Pool liquidity at the 72h check; null if not read or no value came back"
+      },
+      {
+        "name": "collector_last_run_at",
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "meaning": "When the watcher last finished a scheduled run"
+      },
+      {
+        "name": "collector_last_status",
+        "type": "text",
+        "nullable": true,
+        "meaning": "How that run ended",
+        "values": [
+          "ok",
+          "partial",
+          "failed",
+          "killed"
+        ]
+      }
+    ],
+    "example": {
+      "pool_address": "EXAMPLE1111111111111111111111111111111111111",
+      "pool_name": "EXAMPLE / SOL",
+      "dex_id": "pumpswap",
+      "rank_at_entry": 4,
+      "t0": "2026-12-09T10:15:00+00:00",
+      "age_at_t0_s": 49620,
+      "w": 0.93,
+      "group_label": "Main group",
+      "control_count": 3,
+      "l0_usd": 64000,
+      "chk_1h_state": "read",
+      "chk_1h_l_usd": 61000,
+      "chk_6h_state": "missed (request failed)",
+      "chk_6h_l_usd": null,
+      "chk_24h_state": "not yet due",
+      "chk_24h_l_usd": null,
+      "chk_48h_state": "not yet due",
+      "chk_48h_l_usd": null,
+      "chk_72h_state": "not yet due",
+      "chk_72h_l_usd": null,
+      "collector_last_run_at": "2026-12-09T17:00:40+00:00",
+      "collector_last_status": "ok"
+    }
+  },
+  "result_v": {
+    "fields": [
+      {
+        "name": "id",
+        "type": "smallint",
+        "nullable": false,
+        "meaning": "Always 1"
+      },
+      {
+        "name": "label",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Name of the scored cohort"
+      },
+      {
+        "name": "trending_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Fraction 0 to 1 of trending pools that lost 80%+"
+      },
+      {
+        "name": "control_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same for lookalikes"
+      },
+      {
+        "name": "difference",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "trending_share minus control_share"
+      },
+      {
+        "name": "ci_low",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "95% range of the difference, low"
+      },
+      {
+        "name": "ci_high",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "95% range of the difference, high"
+      },
+      {
+        "name": "matched_sets",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "Trending pools compared with at least one lookalike"
+      },
+      {
+        "name": "snapshot_sha256",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Fingerprint of the scored data"
+      },
+      {
+        "name": "scored_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "When it was scored"
+      },
+      {
+        "name": "reveal_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "Before this time the view returns no row"
+      }
+    ],
+    "example": {
+      "id": 1,
+      "label": "EXAMPLE, NOT REAL DATA",
+      "trending_share": 0.5,
+      "control_share": 0.4,
+      "difference": 0.1,
+      "ci_low": -0.02,
+      "ci_high": 0.22,
+      "matched_sets": 100,
+      "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "scored_at": "2026-12-15T02:00:00+00:00",
+      "reveal_at": "2026-12-15T02:00:00+00:00"
+    }
+  },
+  "status_v": {
+    "fields": [
+      {
+        "name": "id",
+        "type": "smallint",
+        "nullable": false,
+        "meaning": "Always 1"
+      },
+      {
+        "name": "last_run_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "When the watcher last finished a scheduled run"
+      },
+      {
+        "name": "last_status",
+        "type": "text",
+        "nullable": false,
+        "meaning": "ok, partial or failed"
+      },
+      {
+        "name": "last_pages_ok",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "List pages read in that run, of 15"
+      },
+      {
+        "name": "last_calls",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "CoinGecko calls in that run"
+      },
+      {
+        "name": "high_alerts_1h",
+        "type": "integer",
+        "nullable": false,
+        "meaning": "Serious alerts in the hour before that run ended"
+      },
+      {
+        "name": "brake_stopped",
+        "type": "boolean",
+        "nullable": false,
+        "meaning": "True when the daily call limit has stopped the watcher"
+      }
+    ],
+    "example": {
+      "id": 1,
+      "last_run_at": "2026-12-09T17:00:40+00:00",
+      "last_status": "ok",
+      "last_pages_ok": 15,
+      "last_calls": 24,
+      "high_alerts_1h": 0,
+      "brake_stopped": false
+    }
+  }
+}

@@ -103,3 +103,22 @@ describe("eligibility", () => {
     expect(readingStatus(l, t, "1000")).toEqual({ lStatus: ls, tStatus: ts });
   });
 });
+
+// Seen on the first real run (8 Dec): composition values carry 40 to 49 decimal
+// places. Made-up digits, same shape.
+describe("very long decimals", () => {
+  const long = `12345.${"7".repeat(49)}`;
+  const body = (value: string) => new TextEncoder().encode(JSON.stringify({ data: [{ attributes: {
+    address: "POOL1", reserve_in_usd: value, base_token_liquidity_usd: value,
+    quote_token_liquidity_usd: value, base_token_balance: value, quote_token_balance: value,
+  } }] }));
+
+  test("are kept exactly as sent", () => {
+    const read = parsePools(body(long)).get("POOL1")!;
+    expect(read).toEqual({ reserve: long, baseLiquidity: long, quoteLiquidity: long, baseBalance: long, quoteBalance: long });
+  });
+
+  test("an absurd length is still refused", () => {
+    expect(parsePools(body(`1.${"7".repeat(101)}`)).get("POOL1")!.reserve).toBeNull();
+  });
+});

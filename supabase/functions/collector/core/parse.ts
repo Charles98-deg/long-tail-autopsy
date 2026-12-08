@@ -28,7 +28,7 @@ type Json = any;
 
 const badShape = () => new Error("unexpected response shape");
 // No negative, no huge exponent: neither is a real amount, and both can upset the database.
-const DECIMAL = /^\d{1,30}(\.\d{1,30})?([eE][+-]?[0-9]{1,2})?$/;
+const DECIMAL = /^\d{1,30}(\.\d{1,100})?([eE][+-]?[0-9]{1,2})?$/;
 const ADDRESS = /^[A-Za-z0-9]{1,64}$/; // nothing that could alter a request path
 const DEX_ID = /^[a-z0-9_-]{1,64}$/; // one DEX, never a list
 const MAX_TEXT = 64;
