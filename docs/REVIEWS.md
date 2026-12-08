@@ -329,7 +329,7 @@ First re-review of R14's fixes (both: fix first), all accepted and fixed:
 - Censoring had no index on the token and would have slowed until runs were killed.
 - A search cut off by time was sorted first and starved small ones. Now `cut_off`, sorted last.
 - The 200-page stop is now logged as `page_limit` and not repeated.
-- An address carrying the key is not stored; nobody can delete the rows a result rests on.
+- An address carrying the key is not stored; the collector account cannot delete the rows a result rests on, and triggers also stop an accidental delete by the database owner (who could still switch them off).
 
 Final round on those fixes and on the statistics (security: ship; code: fix first), accepted and fixed:
 - Item 31 now names the run-time limit too, and drops a one-minute case that cannot happen.
@@ -345,3 +345,11 @@ Open:
 - The key-in-URL test proves the alert, not the skipped storage.
 - Simulated loss never empties a set, so dropped sets are covered by hand-worked tests only.
 - Unverified until a real probe: cell sizes and page times, fractional age filters, `launchpad_details` on megafilter rows.
+
+## R16: check of the last four fixes (8 Dec 2026)
+
+Security: ship. Code: fix first, wording only. Gemini still unavailable (R15).
+
+- Accepted, added to the amendment with the owner's yes: how a later check counts in the 24-hour outcome (item 32), and what the no-control reason codes cover (item 31).
+- Accepted: R15 overstated delete protection; wording corrected.
+- Open: no test of its own for delete refusal on `sweep_pages` and `arming`.

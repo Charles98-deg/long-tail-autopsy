@@ -256,7 +256,8 @@ create trigger seen_no_truncate before truncate on collector.first_seen
 -- Censoring looks a lookalike's token up in every later sweep.
 create index list_entries_base_token on collector.list_entries (base_token);
 
--- What a result rests on is never removed, whoever asks.
+-- Stops a delete of what a result rests on, even an accidental one by the owner
+-- (who could still switch these triggers off).
 do $$
 declare
   t text;
