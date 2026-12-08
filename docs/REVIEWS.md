@@ -257,7 +257,7 @@ Three reviewers: Gemini (`amend-start-1207-r2`, key scan clean), ecc:code-review
 | R8-13 | `probe.yml` uploads a raw response in a public repo (security) | Accepted: upload step removed |
 | R8-14 | Anon grants, function invocation secret, key never in URL, no redirects, hash chain, safe view, text-only rendering (security) | Not amendment text. **Required before switch-on** (Step 2). Daily hash publication: not built, not claimed |
 | R8-15 | Per-pool liquidity on a public page may be redistribution (security) | Open: permission unverified (L173). Decide at Step 5 |
-| R8-16 | Add frailty and loss to the varying-m simulation (Gemini) | Open: before the freeze |
+| R8-16 | Add frailty and loss to the varying-m simulation (Gemini) | Done 8 Dec (R17) |
 | R8-17 | Subtractive risk-set rounding in the KM (Gemini) | Rejected: no wrong value shown; hand-worked fractional tests pass |
 | R8-18 | `collector/tracker.py` implements none of the new rules (code) | Accepted: not used and not ported as is; stays uncommitted |
 | R8-19 | Final round on draft 3: security ship; code ship; amendment fix first with five wording points (sets per outcome, Unknown bound and 15% label, repeated selection baseline, window edge, migration) (code) | All accepted (items 18, 20, 23, 24, 28). Bootstrap p-value of item 25 still to be coded **before the tag** |
@@ -353,3 +353,35 @@ Security: ship. Code: fix first, wording only. Gemini still unavailable (R15).
 - Accepted, added to the amendment with the owner's yes: how a later check counts in the 24-hour outcome (item 32), and what the no-control reason codes cover (item 31).
 - Accepted: R15 overstated delete protection; wording corrected.
 - Open: no test of its own for delete refusal on `sweep_pages` and `arming`.
+
+## R17: calibration rerun before the freeze (8 Dec 2026)
+
+`python -m analysis.known_answer 1000`. Synthetic data only: it describes the method, not real pools.
+
+```
+reps=1000; synthetic data only
+scenario                            truth    bias  cover  reject | control-arm 72h:  true  censor  as-collapsed
+null, no loss, no frailty           0.000  -0.001   0.94    0.06                   0.400   0.400         0.400
+null, frailty sd=1.0                0.000  -0.002   0.95    0.05                   0.417   0.418         0.418
++15 pts, no loss                    0.150   0.001   0.95    0.80                   0.400   0.399         0.399
++15 pts, frailty sd=1.0             0.124  -0.001   0.94    0.69                   0.417   0.417         0.417
++15 pts, 10% random loss            0.150  -0.002   0.94    0.75                   0.400   0.400         0.460
++15 pts, 10% INFORMATIVE loss       0.150  -0.008   0.94    0.70                   0.400   0.345         0.415
++8 pts, no loss (underpowered)      0.080   0.001   0.94    0.32                   0.400   0.400         0.400
++15 pts, n=60 sets                  0.150   0.001   0.94    0.51                   0.400   0.400         0.400
+0-3 controls per set                truth    bias  cover  reject  p<0.05
+null, plain                         0.000  -0.001   0.95    0.05    0.04
+null, frailty                       0.000  -0.000   0.96    0.04    0.04
+null, 10% loss                      0.000  -0.003   0.94    0.06    0.06
+null, frailty + 10% loss            0.000  -0.000   0.95    0.05    0.05
+null, frailty + INFORMATIVE loss    0.000   0.000   0.95    0.05    0.05
++15, plain                          0.150   0.002   0.95    0.77    0.77
++15, frailty                        0.130  -0.002   0.95    0.71    0.70
++15, 10% loss                       0.150  -0.000   0.94    0.74    0.73
++15, frailty + 10% loss             0.130  -0.003   0.94    0.66    0.65
++15, frailty + INFORMATIVE loss     0.130  -0.006   0.94    0.63    0.62
+```
+
+- No planted effect: rejection 0.04 to 0.06, coverage 0.94 to 0.96.
+- +15 points with 0 to 3 controls (147 sets, about 110 comparable): power 0.77 plain, 0.62 to 0.63 (p<0.05) with frailty and informative loss. The study can miss a real 15-point gap.
+- Largest bias of the difference: -0.008 (informative loss). One arm alone reads low there (0.345 against 0.400).
