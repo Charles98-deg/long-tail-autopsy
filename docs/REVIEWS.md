@@ -283,3 +283,40 @@ Packet `amend-start-1207-final`. First pass: points 1, 2, 3, 5 resolved; point 4
 ## R11: two-level call brake, item 21 (7 Dec 2026)
 
 Owner decision: 15,000 a day stops new entries and control searches, keeps due checks; 20,000 stops everything and alerts. This replaces "checks never stop" in the reviewed draft. Packet `amend-brake-1207`, three passes: **fix first** (edges: mid-run checking, pending retries, `/key` denominator, L73), **fix first** (undeclared overrides, restart run, `/key` failure, check order), **ship**. All points accepted; check order changed from address to due time then address. The third prompt told the reviewer that improbable edge cases handled as a reported deviation are not blockers. This item had no separate code-reviewer or security-reviewer pass.
+
+## R12: Step 2 database and helpers (7 Dec 2026)
+
+ecc:code-reviewer, ecc:security-reviewer and Gemini (packet `step2db`): all **fix first**. Accepted and fixed, with tests: a lookalike could be shown as the trending pool; no usable writer account; server key could touch the result table; later functions public by default; append-only triggers could be switched off; skipped and dropped pools had no record; probe events reached the board; unscored result could appear; brake exception unbounded and no alert at exactly 20,000; no hold-back after a 20,000 stop; answers without `data` counted as readings; failed tries not stored; missing columns for S, control selection and censoring.
+
+Rejected: a check run 1 s past the 60 minutes is recorded as missed (item 20 says 60 minutes); lease renewal (the platform stops a run at 150 s, the lease is 170 s).
+
+## R13: Step 2 run logic (7 Dec 2026)
+
+Same three reviewers (packet `step2run`): all **fix first**. Accepted and fixed, with tests: due checks ran after the sweep and could be starved; a bad pool name or address could fail every run; braked and held-back runs could lose their skips; an incomplete sweep could still enrol; partial writes after a kill; calls continued after a 429; password could reach a log; database TLS off; writer could rewrite readings and S; key-bearing bodies would be stored; unrequested checks counted as tries.
+
+Open, not built yet: control selection and censoring (**do not arm before they exist**); the "Not in study: outside the study window" label on the board (Step 3); the owner alert; cron. Arm only when cron is the sole caller, otherwise a manual run could set S. Database TLS is required but the certificate is not verified. `runs.code_sha` is not written; record the commit hash by hand.
+
+Rejected: early cron firing taking the previous slot (the run starts after the trigger; a refused start now writes an alert); two UTC clocks near midnight.
+
+The fixes after R13 have **not been re-reviewed**.
+
+## R14: lookalike search and censoring (7 Dec 2026)
+
+Reviewers: ecc:code-reviewer (fix first) and ecc:security-reviewer (fix first). **Gemini did not review**: the bridge returned 429, quota resets in about 163 hours (about 14 Dec). The fixes below have not been re-reviewed.
+
+Accepted and fixed:
+- A new lookalike was not censored by the run that picked it, and a killed run lost censoring. Censoring now runs after the search and looks back over every stored sweep.
+- A repeat could run hours later. It now runs only in the next run, and a braked run closes waiting searches.
+- One large cell could starve other events. Cells are read once per run, repeats that failed go last, and a time-out is logged as not_asked.
+- Base tokens of pools still waiting for an entry reading are now excluded.
+- An address spelling "apikey" made the raw-response insert fail. Only key parameters are refused now.
+- Finished searches and censoring marks can no longer be rewritten.
+- A DEX id that is not a plain id is dropped.
+- Weak tests for draw order, probe, repeat grid and list hash were strengthened.
+
+Needs the owner's decision:
+- A search now stops and fails after 200 pages. Amendment item 16 says every part is read to its end, so this needs a changelog entry before the freeze.
+
+Open:
+- No test yet for: already_a_control and trending_token exclusions, rank order across two events, an interrupted repeat, running out of time mid-search, and "24h top 40 only" censoring.
+- Unverified until a real probe: largest cell size, and whether megafilter rows carry launchpad_details.
