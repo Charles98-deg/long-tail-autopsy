@@ -1,0 +1,257 @@
+// Pure view-model of the public site. All rows here are made up.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as m from "../site/model.js";
+
+const root = join(import.meta.dir, "..");
+const contract = JSON.parse(readFileSync(join(root, "docs/contract.json"), "utf8"));
+const row = (over: Record<string, unknown> = {}) => ({ ...contract.board_v.example, ...over });
+const NOW = Date.parse("2026-12-09T17:10:00Z");
+const A = "EXAMPLE1111111111111111111111111111111111111";
+const B = "So11111111111111111111111111111111111111112";
+
+// A pool that has plainly fallen: the sealing tests must see no verdict about it.
+const fallen = row({
+  l0_usd: 80000,
+  chk_1h_state: "read", chk_1h_l_usd: 40000,
+  chk_6h_state: "read", chk_6h_l_usd: 9000,
+  chk_24h_state: "read", chk_24h_l_usd: 500,
+  chk_48h_state: "read", chk_48h_l_usd: 400,
+  chk_72h_state: "read", chk_72h_l_usd: 300,
+});
+const OUTCOME_WORDS = /lost|80%|20%|dropp?ed|\bdrop\b|collapse|rug|scam|safe|dead|of entry|left/i;
+
+describe("formatting", () => {
+  test("money is whole dollars; unusable values give null", () => {
+    expect(m.money(64663.4)).toBe("$64,663");
+    expect(m.money("122958")).toBe("$122,958");
+    expect(m.money(0.4)).toBe("under $1");
+    for (const bad of [null, undefined, "", "x", NaN, Infinity, 0, -5]) expect(m.money(bad)).toBeNull();
+  });
+
+  test("age", () => {
+    expect(m.age(49620)).toBe("13h 47m");
+    expect(m.age(124000)).toBe("1d 10h");
+    expect(m.age(300)).toBe("5m");
+    expect(m.age(null)).toBe("—");
+    expect(m.age(-1)).toBe("—");
+  });
+
+  test("times are UTC", () => {
+    expect(m.utc("2026-12-09T10:15:00+00:00")).toBe("9 Dec 2026 10:15 UTC");
+    expect(m.utc("2026-12-09T11:15:00+01:00")).toBe("9 Dec 2026 10:15 UTC");
+    expect(m.utc("nonsense")).toBe("—");
+  });
+
+  test("addresses", () => {
+    expect(m.isAddress(A)).toBe(true);
+    expect(m.isAddress(B)).toBe(true);
+    for (const bad of ["", "abc", `${A}/../x`, "javascript:alert(1)", "O".repeat(44), null])
+      expect(m.isAddress(bad)).toBe(false);
+    expect(m.shortAddr(A)).toBe("EXAM…1111");
+  });
+
+  test("external links are built only for real addresses", () => {
+    expect(m.links(A)).toEqual({
+      gecko: `https://www.geckoterminal.com/solana/pools/${A}`,
+      solscan: `https://solscan.io/account/${A}`,
+    });
+    expect(m.links("x?y=1")).toBeNull();
+  });
+});
+
+describe("hostile text", () => {
+  test("markup stays literal text, control and bidi characters go", () => {
+    expect(m.cleanText('<img src=x onerror=alert(1)>', "-")).toBe('<img src=x onerror=alert(1)>');
+    expect(m.cleanText("AB\u202eCD\u0000\n\u200bE", "-")).toBe("ABCD E");
+  });
+
+  test("empty, missing and huge names", () => {
+    expect(m.poolView(row({ pool_name: null }), NOW).name).toBe("Unnamed pool");
+    expect(m.poolView(row({ pool_name: " \u202e " }), NOW).name).toBe("Unnamed pool");
+    expect(m.poolView(row({ dex_id: null }), NOW).dex).toBe("exchange not given");
+    expect(m.poolView(row({ pool_name: "x".repeat(5000) }), NOW).name.length).toBeLessThanOrEqual(120);
+  });
+
+  test("no site script writes HTML from strings", () => {
+    for (const f of ["app.js", "model.js"])
+      expect(readFileSync(join(root, "site", f), "utf8"))
+        .not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function/);
+  });
+});
+
+describe("statuses", () => {
+  const badges = (over: Record<string, unknown>) => m.poolView(row(over), NOW).badges;
+  const allRead = Object.fromEntries(
+    ["1h", "6h", "24h", "48h", "72h"].map((h) => [`chk_${h}_state`, "read"]));
+
+  test("tracking while a check is not yet due", () => {
+    expect(badges({ chk_6h_state: "read" })).toEqual(["Tracking"]);
+  });
+  test("missed check beside tracking", () => {
+    expect(badges({})).toEqual(["Tracking", "Missed check"]);
+  });
+  test("outside main group is added from the label", () => {
+    expect(badges({ group_label: "Outside main group", chk_6h_state: "read" }))
+      .toEqual(["Tracking", "Outside main group"]);
+  });
+  test("all checks done carries no status word", () => {
+    expect(badges(allRead)).toEqual([]);
+    expect(m.poolView(row(allRead), NOW).progress).toBe("6 of 6 checks read");
+  });
+  test("progress counts the entry reading, and names the next check", () => {
+    const v = m.poolView(row(), NOW);
+    expect(v.progress).toBe("2 of 6 checks read");
+    expect(v.next).toBe("next check (24h) due in about 17h");
+    expect(m.poolView(row(), Date.parse("2026-12-10T10:20:00Z")).next).toBe("24h check due now");
+  });
+});
+
+describe("check readings", () => {
+  const check = (over: Record<string, unknown>, label: string) =>
+    m.poolView(row(over), NOW).checks.find((c: any) => c.label === label);
+
+  test("read with a value shows dollars", () => {
+    expect(check({}, "1h").text).toBe("$61,000");
+  });
+  test("read with a null or zero value shows read and a dash", () => {
+    for (const value of [null, 0])
+      expect(check({ chk_6h_state: "read", chk_6h_l_usd: value }, "6h").text).toBe("read —");
+  });
+  test("missed and not yet due never show a number", () => {
+    expect(check({ chk_6h_l_usd: 5 }, "6h").text).toBe("missed (request failed)");
+    expect(check({ chk_24h_l_usd: 5 }, "24h").text).toBe("not yet due");
+  });
+  test("entry comes first", () => {
+    expect(m.poolView(row(), NOW).checks.map((c: any) => c.label))
+      .toEqual(["Entry", "1h", "6h", "24h", "48h", "72h"]);
+  });
+  test("chart has dots for real positive readings only", () => {
+    expect(m.poolView(row(), NOW).dots.map((d: any) => [d.slot, d.value])).toEqual([[0, 64000], [1, 61000]]);
+  });
+});
+
+describe("sealing", () => {
+  test("a fallen pool gets no outcome word, percent or comparison", () => {
+    const { share, ...view } = m.poolView(fallen, NOW);
+    expect(JSON.stringify(view)).not.toMatch(OUTCOME_WORDS);
+    expect(JSON.stringify(view)).not.toContain("%");
+    expect(share).toBe("93%"); // w: allowed by amendment item 6, not a percent of entry
+  });
+
+  test("lookalikes are a count only, at most three", () => {
+    expect(m.poolView(row({ control_count: 3 }), NOW).lookalikes).toBe(3);
+    expect(m.poolView(row({ control_count: 9 }), NOW).lookalikes).toBe(3);
+    expect(m.poolView(row({ control_count: null }), NOW).lookalikes).toBe(0);
+  });
+
+  test("totals are counts, with no money and no rates", () => {
+    const counts = m.followCounts([m.poolView(fallen, NOW), m.poolView(row({ pool_address: B, group_label: "Outside main group", control_count: 0 }), NOW)]);
+    expect(counts).toEqual({ pools: 2, outside: 1, lookalikes: 3, read: 8, missed: 1 });
+  });
+});
+
+describe("search and routes", () => {
+  const views = [m.poolView(row(), NOW), m.poolView(row({ pool_address: B, pool_name: "OTHER / SOL" }), NOW)];
+
+  test("filters by name or address", () => {
+    expect(m.search(views, "other").rows.map((v: any) => v.address)).toEqual([B]);
+    expect(m.search(views, A).rows.map((v: any) => v.address)).toEqual([A]);
+    expect(m.search(views, "").rows.length).toBe(2);
+  });
+  test("only a full address with no row is Not in study", () => {
+    const missing = "9".repeat(44);
+    expect(m.search(views, missing)).toEqual({ rows: [], notInStudy: missing });
+    expect(m.search(views, "nothing").notInStudy).toBeNull();
+  });
+  test("routes", () => {
+    expect(m.parseRoute("")).toEqual({ view: "board" });
+    expect(m.parseRoute("#finding")).toEqual({ view: "finding" });
+    expect(m.parseRoute("#method")).toEqual({ view: "method" });
+    expect(m.parseRoute(`#pool/${A}`)).toEqual({ view: "pool", address: A });
+    expect(m.parseRoute("#pool/<script>")).toEqual({ view: "pool", address: null });
+    expect(m.parseRoute("#whatever")).toEqual({ view: "board" });
+  });
+});
+
+describe("stale banner", () => {
+  const status = (over: Record<string, unknown> = {}) => ({ ...contract.status_v.example, last_run_at: "2026-12-09T17:00:00Z", last_status: "ok", brake_stopped: false, ...over });
+  const at = (iso: string) => Date.parse(iso);
+
+  test("silent up to 30 minutes, then shown", () => {
+    expect(m.banner(status(), at("2026-12-09T17:30:00Z"))).toBeNull();
+    expect(m.banner(status(), at("2026-12-09T17:31:00Z"))).toContain("31 minutes");
+  });
+  test("honest about no run, a bad read and the brake", () => {
+    expect(m.banner(null, NOW)).toContain("has not finished a scheduled run");
+    expect(m.banner(status({ last_run_at: "?" }), NOW)).toContain("Could not tell");
+    expect(m.banner(status({ brake_stopped: true }), at("2026-12-09T17:01:00Z"))).toContain("daily call limit");
+    expect(m.banner(status({ last_status: "failed" }), at("2026-12-09T17:01:00Z"))).toContain("failed");
+  });
+  test("after collection ends it says so", () => {
+    expect(m.banner(status({ last_run_at: "2026-12-15T01:00:00Z" }), at("2026-12-20T00:00:00Z"))).toContain("ended");
+  });
+});
+
+describe("result after the reveal", () => {
+  const result = (over: Record<string, unknown> = {}) => ({ ...contract.result_v.example, ...over });
+
+  test("shares, difference and range", () => {
+    const v = m.resultView(result());
+    expect([v.trending, v.control, v.difference, v.range]).toEqual(["50.0%", "40.0%", "+10.0 points", "-2.0 to +22.0 points"]);
+    expect(v.sets).toBe("100");
+  });
+  test("a range holding zero makes no directional claim", () => {
+    expect(m.resultView(result()).verdict).toContain("no directional claim");
+  });
+  test("fewer than 100 sets is exploratory even when the range excludes zero", () => {
+    const v = m.resultView(result({ matched_sets: 99, ci_low: 0.05 }));
+    expect(v.verdict).toContain("Exploratory");
+    expect(v.verdict).toContain("no directional claim");
+  });
+  test("100 sets and a range clear of zero allows a direction", () => {
+    expect(m.resultView(result({ ci_low: 0.01 })).verdict).toContain("more often");
+    expect(m.resultView(result({ ci_low: -0.3, ci_high: -0.01, difference: -0.1 })).verdict).toContain("less often");
+  });
+  test("missing numbers are said to be missing, never guessed", () => {
+    const v = m.resultView(result({ trending_share: null, ci_low: null }));
+    expect(v.trending).toBe("not computed");
+    expect(v.range).toBe("not computed");
+    expect(v.verdict).toContain("no directional claim");
+  });
+  test("always one window, not replicated; citation carries the hash", () => {
+    const v = m.resultView(result());
+    expect(v.citation).toContain("not replicated");
+    expect(v.citation).toContain(contract.result_v.example.snapshot_sha256);
+    expect(v.citation).toContain("EXAMPLE, NOT REAL DATA");
+  });
+  test("csv cannot start a spreadsheet formula", () => {
+    expect(m.resultView(result({ label: '=HYPERLINK("x")' })).csv).toContain(`"'=HYPERLINK(""x"")"`);
+  });
+});
+
+describe("static page", () => {
+  const html = readFileSync(join(root, "site/index.html"), "utf8");
+  const css = readFileSync(join(root, "site/style.css"), "utf8");
+
+  test("footer is in the HTML itself", () => {
+    const footer = html.match(/<footer[\s\S]*<\/footer>/)?.[0] ?? "";
+    expect(footer).toContain('href="https://www.coingecko.com"');
+    expect(footer).toContain("Powered by CoinGecko");
+    expect(footer).toContain("Not trading advice");
+    expect(css).toMatch(/\.powered[^}]*font-size:\s*14px/);
+  });
+  test("CSP is the agreed one, with nothing inline", () => {
+    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src data:; base-uri 'none'; form-action 'none'"`);
+    expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
+    expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
+    expect(html).not.toContain("data/");
+  });
+  test("lookalikes are described as up to three", () => {
+    const src = readFileSync(join(root, "site/app.js"), "utf8");
+    expect(src).toContain("up to three");
+    expect(src).not.toMatch(/two lookalikes|24h trading volume/i);
+    expect(src).not.toContain("site/data");
+  });
+});

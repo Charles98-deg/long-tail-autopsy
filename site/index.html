@@ -3,36 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#F7F4EC">
-<meta name="description" content="Solana pools in Coingecko's 24h trending list: age, liquidity and 24h volume from one stored snapshot.">
-<title>Trending Autopsy: Solana pools trending now</title>
+<meta name="description" content="Following Solana pools after they enter CoinGecko's trending list. Rules fixed in advance; the answer is counted once.">
+<title>Trending Autopsy</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="wrap head">
-  <p class="eyebrow">Trending Autopsy</p>
-  <h1>Solana pools trending on Coingecko</h1>
-  <p class="stamp" id="stamp">Snapshot: loading</p>
-  <p class="banner" id="stale" role="status"></p>
+<header class="wrap top">
+  <p class="brand">Trending Autopsy</p>
+  <p class="meta">Solana · CoinGecko trending list</p>
+  <p class="stamp" id="stamp"></p>
+  <p class="banner" id="banner" role="status"></p>
 </header>
 
-<main class="wrap" id="main">
-  <p class="state" id="loading">Loading the latest snapshot.</p>
-  <noscript><p class="state">This page needs JavaScript to read the snapshot file.</p></noscript>
-  <p class="state" id="message" role="status"></p>
-  <ol class="rows" id="rows" aria-label="Trending pools, ranked by Coingecko" hidden></ol>
+<main class="wrap" id="main" tabindex="-1">
+  <h1>Solana pools after they trend</h1>
+  <p>Loading.</p>
+  <noscript><p>This page needs JavaScript to read the pool data.</p></noscript>
 </main>
 
 <footer class="wrap foot">
-  <p class="powered"><a href="https://www.coingecko.com" rel="noopener noreferrer">Powered by Coingecko</a></p>
-  <p>This is a snapshot, not study data. “Snapshot only” means the pool was read once and is not yet followed; outcomes are withheld under the study's pre-registration.</p>
-  <p>Liquidity is the figure Coingecko reports as <code>reserve_in_usd</code>. How it is computed on PumpSwap and Meteora DAMM v2 is unverified. Age is measured at snapshot time.</p>
-  <p><a href="https://github.com/Charles98-deg/long-tail-autopsy/blob/main/docs/METHODOLOGY.md" rel="noopener noreferrer">Method</a></p>
-  <p class="hash" id="hash"></p>
+  <p>Not trading advice. “Liquidity” is the money in a pool as CoinGecko reports it.</p>
+  <p class="powered"><a class="tap" href="https://www.coingecko.com" rel="noopener noreferrer">Powered by CoinGecko</a></p>
 </footer>
-<script src="app.js"></script>
+
+<nav class="tabs" aria-label="Pages">
+  <a href="#board" data-view="board">Board</a>
+  <a href="#finding" data-view="finding">Finding</a>
+  <a href="#method" data-view="method">Method</a>
+</nav>
 </body>
 </html>

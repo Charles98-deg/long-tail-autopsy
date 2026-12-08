@@ -1,0 +1,196 @@
+// Pure view-model: rows in, display strings out. No DOM, no network.
+// Sealing (amendment item 6): nothing here compares a reading with the entry
+// reading or one pool with another. Keep it that way.
+
+const HOURS = [1, 6, 24, 48, 72];
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const COLLECTION_START = "2026-12-08T19:30:01Z";
+const COLLECTION_END = Date.parse("2026-12-15T01:00:00Z");
+const STALE_MS = 30 * 60 * 1000;
+const MIN_SETS = 100;
+
+// Control, bidi and zero-width characters can disguise a name on screen.
+export function cleanText(value, fallback) {
+  const text = String(value ?? "")
+    .replace(/[\t\n\r]+/g, " ")
+    .replace(/[\u0000-\u001F\u007F-\u009F\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, "")
+    .trim();
+  const chars = Array.from(text);
+  if (!chars.length) return fallback;
+  return chars.length > 100 ? `${chars.slice(0, 100).join("")}…` : text;
+}
+
+const number = (v) => (v === null || v === undefined || v === "" ? NaN : Number(v));
+
+export function money(value) {
+  const n = number(value);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n < 1 ? "under $1" : `$${Math.round(n).toLocaleString("en-US")}`;
+}
+
+export function age(seconds) {
+  const s = number(seconds);
+  if (!Number.isFinite(s) || s < 0) return "—";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`;
+}
+
+export function utc(iso) {
+  const d = new Date(iso ?? NaN);
+  if (Number.isNaN(d.getTime())) return "—";
+  const two = (n) => String(n).padStart(2, "0");
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+}
+
+export const isAddress = (a) => typeof a === "string" && BASE58.test(a);
+export const shortAddr = (a) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+export const links = (a) => isAddress(a)
+  ? { gecko: `https://www.geckoterminal.com/solana/pools/${a}`, solscan: `https://solscan.io/account/${a}` }
+  : null;
+
+export function poolView(row, now) {
+  const t0 = Date.parse(row.t0);
+  const checks = [{ label: "Entry", state: "read", value: number(row.l0_usd) }];
+  for (const h of HOURS)
+    checks.push({ label: `${h}h`, state: row[`chk_${h}h_state`], value: number(row[`chk_${h}h_l_usd`]) });
+
+  for (const c of checks) {
+    const shown = c.state === "read" ? money(c.value) : null;
+    c.text = c.state === "read" ? shown ?? "read —" : String(c.state);
+    c.value = shown === null ? null : c.value;
+  }
+
+  const read = checks.filter((c) => c.state === "read").length;
+  const missed = checks.filter((c) => c.state === "missed (request failed)").length;
+  const waiting = checks.findIndex((c) => c.state === "not yet due");
+  const outside = row.group_label !== "Main group";
+
+  let next = null;
+  if (waiting > 0) {
+    const label = checks[waiting].label;
+    const left = t0 + HOURS[waiting - 1] * 3600000 - now;
+    if (left > 0) {
+      const mins = Math.ceil(left / 60000);
+      next = `next check (${label}) due in about ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)}h`}`;
+    } else next = `${label} check due now`;
+  }
+
+  const w = number(row.w);
+  return {
+    address: String(row.pool_address),
+    name: cleanText(row.pool_name, "Unnamed pool"),
+    dex: cleanText(row.dex_id, "exchange not given"),
+    rank: Number.isFinite(number(row.rank_at_entry)) ? `#${number(row.rank_at_entry)}` : "—",
+    entered: utc(row.t0),
+    age: age(row.age_at_t0_s),
+    entry: money(row.l0_usd) ?? "—",
+    share: Number.isFinite(w) ? `${Math.round(w * 100)}%` : "—",
+    outside,
+    badges: [
+      waiting > 0 && "Tracking",
+      missed > 0 && "Missed check",
+      outside && "Outside main group",
+    ].filter(Boolean),
+    checks,
+    read,
+    missed,
+    progress: `${read} of ${checks.length} checks read`,
+    next,
+    dots: checks.flatMap((c, slot) => (c.value === null ? [] : [{ slot, value: c.value, text: c.text }])),
+    lookalikes: Math.min(3, Math.max(0, Math.trunc(number(row.control_count)) || 0)),
+  };
+}
+
+export function search(views, query) {
+  const q = String(query ?? "").trim();
+  const low = q.toLowerCase();
+  const rows = low
+    ? views.filter((v) => v.name.toLowerCase().includes(low) || v.address.toLowerCase().includes(low))
+    : views;
+  return { rows, notInStudy: !rows.length && isAddress(q) ? q : null };
+}
+
+// Counts only. The entry reading counts as a check-in.
+export function followCounts(views) {
+  const sum = (f) => views.reduce((n, v) => n + f(v), 0);
+  return {
+    pools: views.length,
+    outside: sum((v) => (v.outside ? 1 : 0)),
+    lookalikes: sum((v) => v.lookalikes),
+    read: sum((v) => v.read),
+    missed: sum((v) => v.missed),
+  };
+}
+
+export function parseRoute(hash) {
+  const path = String(hash ?? "").replace(/^#\/?/, "");
+  if (path === "finding" || path === "method") return { view: path };
+  if (path.startsWith("pool/")) {
+    const address = path.slice(5);
+    return { view: "pool", address: isAddress(address) ? address : null };
+  }
+  return { view: "board" };
+}
+
+// status: the heartbeat row, or null when there is no row yet.
+export function banner(status, now) {
+  if (!status) return "The watcher has not finished a scheduled run yet, so there is no update time to show.";
+  const last = Date.parse(status.last_run_at);
+  if (Number.isNaN(last)) return "Could not tell when the data was last updated.";
+  const notes = [];
+  if (now - last > STALE_MS) {
+    notes.push(now > COLLECTION_END
+      ? `Collection for this study ended on 15 Dec 2026. Last update ${utc(status.last_run_at)}.`
+      : `Data may be out of date: the last update was ${Math.floor((now - last) / 60000)} minutes ago (${utc(status.last_run_at)}).`);
+  }
+  if (status.last_status === "failed") notes.push("The last scheduled run failed.");
+  if (status.last_status === "partial") notes.push("The last scheduled run was only partly successful.");
+  if (status.brake_stopped) notes.push("The daily call limit has stopped the watcher.");
+  return notes.length ? notes.join(" ") : null;
+}
+
+const finite = (v) => Number.isFinite(number(v));
+const percent = (v) => (finite(v) ? `${(number(v) * 100).toFixed(1)}%` : "not computed");
+const signed = (v) => `${number(v) > 0 ? "+" : ""}${(number(v) * 100).toFixed(1)}`;
+const quote = (v) => `"${String(v).replaceAll('"', '""')}"`;
+// A leading = + - @ would be run as a formula by a spreadsheet.
+const textCell = (v) => quote(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+
+// Claim rule: amendment item 5. Only called with the row result_v returns.
+export function resultView(r) {
+  const sets = finite(r.matched_sets) ? number(r.matched_sets) : null;
+  const hasRange = finite(r.ci_low) && finite(r.ci_high);
+  let verdict;
+  if (sets === null || sets < MIN_SETS)
+    verdict = `Exploratory: fewer than ${MIN_SETS} comparable matched sets, so no directional claim.`;
+  else if (hasRange && number(r.ci_low) > 0)
+    verdict = "In this window, trending pools lost 80%+ more often than their lookalikes.";
+  else if (hasRange && number(r.ci_high) < 0)
+    verdict = "In this window, trending pools lost 80%+ less often than their lookalikes.";
+  else
+    verdict = "Not distinguishable: the 95% range does not rule out zero, so no directional claim.";
+
+  const view = {
+    label: cleanText(r.label, "cohort not named"),
+    verdict,
+    trending: percent(r.trending_share),
+    control: percent(r.control_share),
+    difference: finite(r.difference) ? `${signed(r.difference)} points` : "not computed",
+    range: hasRange ? `${signed(r.ci_low)} to ${signed(r.ci_high)} points` : "not computed",
+    sets: sets === null ? "not computed" : sets.toLocaleString("en-US"),
+    scored: utc(r.scored_at),
+    hash: cleanText(r.snapshot_sha256, "not given"),
+  };
+  view.citation = `Trending Autopsy (2026), ${view.label}. Share losing 80%+ of liquidity within 72h: trending ${view.trending}, lookalikes ${view.control}; difference ${view.difference} (95% range ${view.range}); ${view.sets} matched sets. ${verdict} One window, not replicated. Scored ${view.scored}; data sha256 ${view.hash}.`;
+  const raw = (v) => (finite(v) ? String(number(v)) : "");
+  view.csv = [
+    "label,trending_share,control_share,difference,ci_low,ci_high,matched_sets,scored_at,snapshot_sha256",
+    [textCell(String(r.label ?? "")), raw(r.trending_share), raw(r.control_share), raw(r.difference), raw(r.ci_low),
+      raw(r.ci_high), raw(r.matched_sets), textCell(String(r.scored_at ?? "")), textCell(String(r.snapshot_sha256 ?? ""))].join(","),
+    "",
+  ].join("\n");
+  return view;
+}
