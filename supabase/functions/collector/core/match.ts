@@ -6,8 +6,8 @@ export type Range = [number, number]; // pool age in hours
 const AGE_BINS: Range[] = [[0, 1], [1, 6], [6, 24], [24, 48]];
 const LIQUIDITY_EDGES = [0, 10_000, 50_000, 250_000, 1_000_000];
 const PAGE_LIMIT = 50;
-// A safety stop, not a sample: a search needing more pages fails, with its reason.
-const SEARCH_PAGE_LIMIT = 200;
+// A safety stop, not a sample: a search needing more pages ends with no lookalikes.
+export const SEARCH_PAGE_LIMIT = 200;
 const MIN_WIDTH_HOURS = 1 / 60;
 const PER_SET = 3;
 

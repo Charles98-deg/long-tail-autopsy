@@ -2,6 +2,7 @@
 // 14-19). Nothing here compares the two arms (item 6).
 import {
   ageBin, candidatesHash, drawOrder, emptySets, liquidityBin, offer, type Pick, type Range, readCell,
+  SEARCH_PAGE_LIMIT,
 } from "./match.ts";
 import { type Listed, parseList, type PoolReading } from "./parse.ts";
 import { batches, entryDecision, listExclusion } from "./rules.ts";
@@ -30,7 +31,7 @@ export type Search = {
 };
 
 type Cell = {
-  cell: { items: Listed[]; pages: number; ranges: Range[] } | "failed" | "not_asked";
+  cell: { items: Listed[]; pages: number; ranges: Range[] } | "failed" | "not_asked" | "cut_off" | "page_limit";
   query: object;
 };
 
@@ -67,8 +68,8 @@ type Event = {
 };
 
 /**
- * Events of earlier runs get their one repeat first, then this run's events in
- * rank order. Returns how many searches finished.
+ * Searches every waiting event, in the order set by the query below. Returns how
+ * many searches finished.
  */
 export async function selectControls(s: Search): Promise<number> {
   const { db, kind, runId } = s;
@@ -76,7 +77,8 @@ export async function selectControls(s: Search): Promise<number> {
     db`update collector.events set selection_status = 'none', selection_reason = ${reason} where event_id = ${id}`;
 
   // A repeat that never got to ask goes first, then this run's events in rank
-  // order, then repeats that failed: one oversized cell cannot starve the rest.
+  // order, then repeats that failed or were cut off: one oversized cell cannot
+  // starve the rest.
   const waiting: Event[] = await db`select event_id, run_id, selection_run_id, dex_id, grp, rank, t0, pool_created_at,
       l0::text as l0, w::text as w
     from collector.events where kind = ${kind} and selection_status in ('pending', 'repeat_due')
@@ -98,7 +100,8 @@ export async function selectControls(s: Search): Promise<number> {
       if (repeat) await db`update collector.events set selection_run_id = ${runId} where event_id = ${event.event_id}`;
       const outcome = await searchOne(s, event, cells);
       if (outcome === "done") done++;
-      else if (repeat) await finishNone(event.event_id, outcome);
+      // A repeat would read the same 200 pages again.
+      else if (repeat || outcome === "page_limit") await finishNone(event.event_id, outcome);
       else {
         await db`update collector.events set selection_status = 'repeat_due', selection_reason = ${outcome}
           where event_id = ${event.event_id}`;
@@ -121,14 +124,20 @@ async function readCellFor(s: Search, dex: string, range: Range, l0: string): Pr
     include: "base_token,quote_token,dex",
   };
   let outOfTime = false;
+  let asked = 0;
+  const budget = { left: SEARCH_PAGE_LIMIT };
   const cell = await readCell<Listed>(range, async ([lo, hi], page) => {
     if (s.remainingMs() < SEARCH_BUDGET_MS) {
       outOfTime = true;
       return null;
     }
+    asked++;
     const res = await s.get("/onchain/pools/megafilter", { ...query, pool_created_hour_min: lo, pool_created_hour_max: hi, page });
     if (!res.ok) {
-      outOfTime ||= !res.attempts;
+      if (!res.attempts) {
+        outOfTime = true;
+        asked--;
+      }
       return null;
     }
     try {
@@ -136,15 +145,16 @@ async function readCellFor(s: Search, dex: string, range: Range, l0: string): Pr
     } catch {
       return null;
     }
-  });
-  return { cell: cell ?? (outOfTime ? "not_asked" : "failed"), query };
+  }, budget);
+  const why = budget.left < 0 ? "page_limit" : !outOfTime ? "failed" : asked ? "cut_off" : "not_asked";
+  return { cell: cell ?? why, query };
 }
 
 async function searchOne(
   s: Search,
   event: Event,
   cells: Map<string, Cell>,
-): Promise<"done" | "failed" | "not_asked" | "no_dex"> {
+): Promise<"done" | "failed" | "not_asked" | "cut_off" | "page_limit" | "no_dex"> {
   const { db, kind, runId, studyStart } = s;
   if (!event.dex_id) return "no_dex";
   if (!studyStart || s.remainingMs() < SEARCH_BUDGET_MS) return "not_asked";
@@ -201,7 +211,8 @@ async function searchOne(
     const wanted = order.slice(i, i + WALK_BATCH).map((pool) => found.get(pool)!);
     for (const batch of batches(wanted)) {
       const read = await s.readPair(batch);
-      if (typeof read === "string") return read;
+      // The cell was already read: running out here is a cut-off, not a search never started.
+      if (typeof read === "string") return read === "not_asked" ? "cut_off" : read;
       for (const listed of batch) {
         examined++;
         const d = entryDecision(listed, read.pools.get(listed.pool), read.tokens.get(listed.baseToken), s.start, studyStart);

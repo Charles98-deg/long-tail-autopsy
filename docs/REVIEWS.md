@@ -320,3 +320,28 @@ Needs the owner's decision:
 Open:
 - No test yet for: already_a_control and trending_token exclusions, rank order across two events, an interrupted repeat, running out of time mid-search, and "24h top 40 only" censoring.
 - Unverified until a real probe: largest cell size, and whether megafilter rows carry launchpad_details.
+
+## R15: re-review of the search fixes, and the frozen statistics (8 Dec 2026)
+
+**Gemini did not review.** The bridge runs Antigravity (`agy`); on 8 Dec it again returned 429, quota resets in about 146 hours. Owner's rule for this case (8 Dec): commit with the two Claude reviews and note the reason.
+
+First re-review of R14's fixes (both: fix first), all accepted and fixed:
+- Censoring had no index on the token and would have slowed until runs were killed.
+- A search cut off by time was sorted first and starved small ones. Now `cut_off`, sorted last.
+- The 200-page stop is now logged as `page_limit` and not repeated.
+- An address carrying the key is not stored; nobody can delete the rows a result rests on.
+
+Final round on those fixes and on the statistics (security: ship; code: fix first), accepted and fixed:
+- Item 31 now names the run-time limit too, and drops a one-minute case that cannot happen.
+- Rounding noise is zero for the interval as well as the p-value (item 32).
+- Added `within_polls` for the 24h outcome, so the later script does not invent it.
+- `arming` and `sweep_pages` added to the delete refusal.
+
+**The last four fixes were tested but not reviewed again.**
+
+Open:
+- A repeat can draw while the current sweep is incomplete (item 15 does not clearly forbid it).
+- Pools left `pending` by a killed run sort behind new ones.
+- The key-in-URL test proves the alert, not the skipped storage.
+- Simulated loss never empties a set, so dropped sets are covered by hand-worked tests only.
+- Unverified until a real probe: cell sizes and page times, fractional age filters, `launchpad_details` on megafilter rows.

@@ -218,6 +218,24 @@ select throws_ok(
 update collector.controls set censored_run_id = '2026-12-08T00:00:00Z' where pool = 'CTRLSYNTH';
 select throws_ok($$ update collector.controls set censored_run_id = null where pool = 'CTRLSYNTH' $$, 'P0001');
 
+update collector.events set selection_status = 'none' where event_id = 'e1' and selection_status = 'pending';
+select throws_ok($$ update collector.events set selection_status = 'pending' where event_id = 'e1' $$, 'P0001');
+-- Not even the owner removes what a result rests on.
+insert into collector.list_entries (run_id, duration, rank, pool, base_token)
+  values ('2026-12-08T00:00:00Z', '1h', 99, 'KEPTPOOL', 'KEPTTOKEN');
+select isnt_empty($$ select 1 from collector.control_pools $$, 'there is a claimed pool to try to remove');
+select isnt_empty($$ select 1 from collector.checks $$, 'there is a check to try to remove');
+select has_index('collector', 'list_entries', 'list_entries_base_token', 'censoring can look a token up');
+select throws_ok($$ delete from collector.events $$, 'P0001');
+select throws_ok($$ truncate collector.events cascade $$, 'P0001');
+select throws_ok($$ delete from collector.controls $$, 'P0001');
+select throws_ok($$ delete from collector.checks $$, 'P0001');
+select throws_ok($$ delete from collector.control_pools $$, 'P0001');
+select throws_ok($$ delete from collector.list_entries $$, 'P0001');
+set local role collector_writer;
+select throws_ok($$ update collector.events set selection_reason = 'again' where event_id = 'e2' $$, 'P0001');
+reset role;
+
 -- 13. A held-back run that dies passes the restriction to the next one.
 update collector.runs set status = 'killed' where run_id = '2026-12-09T10:15:05Z';
 select is(collector.finish_run('2026-12-09T10:16:00Z', 'ok', 0, 0), true, 'the probe closes first');

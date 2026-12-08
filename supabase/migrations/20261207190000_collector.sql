@@ -253,6 +253,24 @@ create trigger seen_no_delete before delete on collector.first_seen
 create trigger seen_no_truncate before truncate on collector.first_seen
   for each statement execute function collector.refuse_change();
 
+-- Censoring looks a lookalike's token up in every later sweep.
+create index list_entries_base_token on collector.list_entries (base_token);
+
+-- What a result rests on is never removed, whoever asks.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['events', 'controls', 'checks', 'control_pools', 'list_entries', 'sweep_pages', 'arming'] loop
+    execute format('create trigger %I before delete on collector.%I for each row
+      execute function collector.refuse_change()', t || '_no_delete', t);
+    execute format('create trigger %I before truncate on collector.%I for each statement
+      execute function collector.refuse_change()', t || '_no_truncate', t);
+    execute format('alter table collector.%I enable always trigger %I', t, t || '_no_delete');
+    execute format('alter table collector.%I enable always trigger %I', t, t || '_no_truncate');
+  end loop;
+end $$;
+
 -- Readings, decisions and S are written once.
 create function collector.written_once() returns trigger
 language plpgsql set search_path = '' as $$

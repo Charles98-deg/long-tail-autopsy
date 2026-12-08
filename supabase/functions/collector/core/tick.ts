@@ -99,9 +99,11 @@ async function work(deps: TickDeps, start: Date, runId: string, result: TickResu
     // A body that repeats the key is counted but never stored.
     const echoed = r.body !== null && new TextDecoder().decode(r.body).includes(deps.apiKey);
     if (echoed) await db`insert into collector.alerts (run_id, severity, code) values (${runId}, 'high', 'key_in_body')`;
+    const inUrl = r.url.includes(deps.apiKey); // the key goes in a header; this is the backstop
+    if (inUrl) await db`insert into collector.alerts (run_id, severity, code) values (${runId}, 'high', 'key_in_url')`;
     result.http[r.status] = (result.http[r.status] ?? 0) + 1;
     await db`insert into collector.api_calls (run_id, endpoint, status) values (${runId}, ${r.endpoint}, ${r.status})`;
-    if (!r.body || echoed) return;
+    if (!r.body || echoed || inUrl) return;
     const body = r.body as Uint8Array<ArrayBuffer>;
     const params = JSON.stringify(Object.fromEntries(new URL(r.url).searchParams));
     await db`insert into collector.raw_responses (run_id, fetched_at, url, params, source, http_status, sha256, body_gz)

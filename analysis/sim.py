@@ -73,11 +73,12 @@ def simulate(n_sets, p_control, p_treated, ratio=3, frailty_sd=0.0,
 
 
 def simulate_varying_m(n_sets, p_control_by_m, effect, m_cycle=(0, 1, 2, 3),
-                       p_lost=0.0, seed=0):
+                       p_lost=0.0, frailty_sd=0.0, informative=False, seed=0):
     """Sets with differing control counts, where risk depends on the count.
 
     Set s has m = m_cycle[s % len(m_cycle)] controls with collapse probability
     p_control_by_m[m]; its treated pool has that probability plus `effect`.
+    With frailty_sd > 0 a shared set effect moves both on the logit scale.
     """
     rng = np.random.default_rng(seed)
     set_t, last_t, ev_t = [], [], []
@@ -85,10 +86,14 @@ def simulate_varying_m(n_sets, p_control_by_m, effect, m_cycle=(0, 1, 2, 3),
     for s in range(n_sets):
         m = m_cycle[s % len(m_cycle)]
         pc = p_control_by_m[m]
-        k, e = _draw_pool(rng, pc + effect, p_lost, False)
+        pt = pc + effect
+        if frailty_sd > 0:
+            u = rng.normal(0, frailty_sd)
+            pc, pt = expit(logit(pc) + u), expit(logit(pt) + u)
+        k, e = _draw_pool(rng, pt, p_lost, informative)
         set_t.append(s); last_t.append(k); ev_t.append(e)
         for _ in range(m):
-            k, e = _draw_pool(rng, pc, p_lost, False)
+            k, e = _draw_pool(rng, pc, p_lost, informative)
             set_c.append(s); last_c.append(k); ev_c.append(e)
     return (np.array(set_t), np.array(last_t), np.array(ev_t),
             np.array(set_c), np.array(last_c), np.array(ev_c))

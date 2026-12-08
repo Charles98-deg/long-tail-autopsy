@@ -87,8 +87,8 @@ def comparable_sets(mt, mc):
     return mt[keep], mc[keep], int((~keep).sum())
 
 
-def cluster_bootstrap_diff(mt, mc, n_boot=5000, seed=20261215, alpha=0.05):
-    """Percentile CI for the 72h difference, resampling comparable sets."""
+def bootstrap_diffs(mt, mc, n_boot=5000, seed=20261215):
+    """The difference in each resample of the comparable sets (item 23)."""
     mt, mc, _ = comparable_sets(mt, mc)
     if mt.shape[0] == 0:
         raise ValueError("no comparable matched sets")
@@ -98,9 +98,67 @@ def cluster_bootstrap_diff(mt, mc, n_boot=5000, seed=20261215, alpha=0.05):
     bt = w @ mt
     bc = w @ mc
     diffs = km_cumulative_incidence(bt) - km_cumulative_incidence(bc)
+    # Item 32: rounding noise is zero, for the interval and the p-value alike.
+    return np.where(np.abs(diffs) <= 1e-12, 0.0, diffs)
+
+
+def cluster_bootstrap_diff(mt, mc, n_boot=5000, seed=20261215, alpha=0.05):
+    """Percentile CI for the 72h difference, resampling comparable sets."""
+    diffs = bootstrap_diffs(mt, mc, n_boot, seed)
     lo, hi = np.quantile(diffs, [alpha / 2, 1 - alpha / 2])
+    mt, mc, _ = comparable_sets(mt, mc)
     est = float(km_cumulative_incidence(mt.sum(0)) - km_cumulative_incidence(mc.sum(0)))
     return est, float(lo), float(hi)
+
+
+def within_polls(last_k, event, horizon):
+    """(last_k, event) as they stood at poll `horizon`: 3 is the 24h outcome
+    (L119). A collapse found later has not happened yet."""
+    if not 1 <= horizon <= K:
+        raise ValueError(f"horizon outside 1..{K}")
+    last_k = np.asarray(last_k)
+    return np.minimum(last_k, horizon), np.asarray(event, dtype=bool) & (last_k <= horizon)
+
+
+def p_from_resamples(diffs) -> float:
+    """Item 25: 2 x min(share of resamples <= 0, share >= 0), at most 1.
+
+    A difference within 1e-12 of zero is zero, so that rounding in the weighted
+    survival product cannot move it to one side.
+    """
+    diffs = np.asarray(diffs, dtype=float)
+    if diffs.size == 0:
+        raise ValueError("no resamples")
+    low = np.mean(diffs <= 1e-12)
+    high = np.mean(diffs >= -1e-12)
+    return float(min(1.0, 2.0 * min(low, high)))
+
+
+def bootstrap_p_value(mt, mc, n_boot=5000, seed=20261215) -> float:
+    """Two-sided p-value from the same resamples as the interval."""
+    return p_from_resamples(bootstrap_diffs(mt, mc, n_boot, seed))
+
+
+HOLM_FAMILY = 3  # item 25: L119, L122, L123
+
+
+def holm(p_values):
+    """Holm-adjusted p-values, in the order given.
+
+    An outcome that cannot be computed is passed as None: it stays in the family
+    (counted as p = 1) and is returned as None.
+    """
+    if len(p_values) != HOLM_FAMILY:
+        raise ValueError(f"the Holm family has {HOLM_FAMILY} outcomes")
+    if any(p is not None and not 0 <= p <= 1 for p in p_values):
+        raise ValueError("p-value outside 0..1")
+    filled = [1.0 if p is None else float(p) for p in p_values]
+    adjusted = [None] * HOLM_FAMILY
+    running = 0.0
+    for rank, i in enumerate(sorted(range(HOLM_FAMILY), key=filled.__getitem__)):
+        running = max(running, min(1.0, (HOLM_FAMILY - rank) * filled[i]))
+        adjusted[i] = None if p_values[i] is None else running
+    return adjusted
 
 
 def unknown_as_collapsed(last_k, event, list_censored=None):

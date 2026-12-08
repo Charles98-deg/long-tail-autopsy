@@ -15,7 +15,7 @@ const writer: any = process.env.PG_DRIVER
 
 type World = { lists: string[]; failPage?: string; failPools?: boolean; failTokens?: boolean; names?: Record<string, string>;
   candidates?: string[]; failMega?: boolean; totals?: Record<string, string>; bases?: Record<string, string>;
-  failFor?: string;
+  failFor?: string; dexes?: Record<string, string>; endless?: string; pageCost?: number;
 };
 const world: World = { lists: [] };
 const created: Record<string, string> = {
@@ -37,11 +37,12 @@ const poolItem = (p: string) => ({
   relationships: {
     base_token: { data: { id: `solana_${base(p)}` } },
     quote_token: { data: { id: "solana_So11111111111111111111111111111111111111112" } },
-    dex: { data: { id: "dexx" } },
+    dex: { data: { id: world.dexes?.[p] ?? "dexx" } },
   },
 });
 
 let calls: string[] = [];
+let timeLeft = 0;
 async function fakeFetch(url: string): Promise<Response> {
   const u = new URL(url);
   const path = u.pathname.replace("/api/v3", "");
@@ -55,6 +56,8 @@ async function fakeFetch(url: string): Promise<Response> {
   }
   if (path === "/onchain/pools/megafilter") {
     megaQueries.push(Object.fromEntries(u.searchParams));
+    timeLeft -= world.pageCost ?? 0;
+    if (world.endless && u.searchParams.get("dexes") === world.endless) return json({ data: [poolItem("ENDLESS")] });
     if (world.failMega) return json({}, 400);
     return json({ data: u.searchParams.get("page") === "1" ? (world.candidates ?? []).map(poolItem) : [] });
   }
@@ -70,9 +73,10 @@ async function fakeFetch(url: string): Promise<Response> {
 
 const run = (iso: string, remaining = 100_000) => {
   calls = [];
+  timeLeft = remaining;
   return runTick({
     db: writer, apiKey: "SYNTHETIC", fetch: fakeFetch, sleep: async () => {},
-    now: () => new Date(iso), remainingMs: () => remaining, log: () => {},
+    now: () => new Date(iso), remainingMs: () => timeLeft, log: () => {},
   });
 };
 const one = async (query: Promise<any[]>) => (await query)[0];
@@ -386,6 +390,47 @@ describe("a day in synthetic time", () => {
     await owner`update collector.call_budget set used = 0 where utc_day = (now() at time zone 'utc')::date`;
   });
 
+  test("a search cut off by time goes to the back, so small ones are not starved", async () => {
+    for (const p of ["BIGHOST", "SMALLHOST", "ENDLESS"]) created[p] = "2026-12-10T15:20:00Z";
+    world.dexes = { BIGHOST: "bigdex" };
+    world.endless = "bigdex";
+    world.pageCost = 20_000; // 100 s allow three pages, then the 45 s floor stops the search
+    world.lists = ["BIGHOST", "SMALLHOST"];
+    world.candidates = [];
+    expect(await run("2026-12-10T15:30:05Z")).toMatchObject({ enrolled: 2, selected: 0 });
+    const state = (pool: string) =>
+      one(owner`select selection_status, selection_reason from collector.events where pool = ${pool}`);
+    expect(await state("BIGHOST")).toMatchObject({ selection_status: "repeat_due", selection_reason: "cut_off" });
+    expect(await state("SMALLHOST")).toMatchObject({ selection_status: "repeat_due", selection_reason: "not_asked" });
+    world.lists = [];
+    expect(await run("2026-12-10T15:45:05Z")).toMatchObject({ selected: 1 });
+    expect(await state("SMALLHOST")).toMatchObject({ selection_status: "done" });
+    expect(await state("BIGHOST")).toMatchObject({ selection_status: "none", selection_reason: "cut_off" });
+    world.endless = undefined;
+    world.pageCost = 0;
+  });
+
+  test("a search that needs more than 200 pages ends at once, under its own reason", async () => {
+    created.HUGEHOST = "2026-12-10T15:48:00Z";
+    world.dexes = { HUGEHOST: "hugedex" };
+    world.endless = "hugedex";
+    world.lists = ["HUGEHOST"];
+    megaQueries = [];
+    expect(await run("2026-12-10T16:00:05Z")).toMatchObject({ enrolled: 1, selected: 0 });
+    expect(megaQueries.length).toBe(200);
+    expect(await one(owner`select selection_status, selection_reason from collector.events where pool = 'HUGEHOST'`))
+      .toMatchObject({ selection_status: "none", selection_reason: "page_limit" });
+    world.endless = undefined;
+  });
+
+  test("an address that carries the key is never stored", async () => {
+    created.XSYNTHETICX = "2026-12-10T15:50:00Z";
+    world.lists = ["XSYNTHETICX"];
+    await run("2026-12-10T16:15:05Z");
+    expect((await owner`select 1 from collector.raw_responses where url like '%SYNTHETIC%'`).length).toBe(0);
+    expect((await owner`select 1 from collector.alerts where code = 'key_in_url'`).length).toBeGreaterThan(0);
+  });
+
   test("a probe run exercises the search without touching the study", async () => {
     // Put S after the pool and its candidate: only the probe rule lets them through.
     await owner`alter table collector.arming disable trigger s_once`;
@@ -393,7 +438,7 @@ describe("a day in synthetic time", () => {
     for (const p of ["PROBEPOOL", "CANDP"]) created[p] = "2026-12-10T15:20:00Z";
     world.lists = ["PROBEPOOL"];
     world.candidates = ["CANDP"];
-    expect(await run("2026-12-10T15:30:05Z")).toMatchObject({ kind: "probe", enrolled: 1, selected: 1 });
+    expect(await run("2026-12-10T16:30:05Z")).toMatchObject({ kind: "probe", enrolled: 1, selected: 1 });
     expect((await owner`select 1 from collector.controls where pool = 'CANDP'`).length).toBeGreaterThan(0);
     expect((await owner`select 1 from public.board_v where pool_address = 'PROBEPOOL'`).length).toBe(0);
     await owner`alter table collector.arming enable always trigger s_once`;

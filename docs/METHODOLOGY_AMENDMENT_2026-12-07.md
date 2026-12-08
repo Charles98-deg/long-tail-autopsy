@@ -53,6 +53,11 @@ Line numbers (L) refer to `docs/METHODOLOGY.md` v0.4. In force only if committed
 29. L136, L165, L166 and L175 describe the old plan (110 sets, ladder, 12-day window, gate). The window is S to 2026-12-11; no gate is run.
 30. The dose-response by rank (L110) is reported if the scoring script of item 4 implements it; otherwise "not done".
 
+## Added 2026-12-08, before collection
+
+31. **Search limits** (limit item 16): a control search can be ended by either of two limits, and then it never draws from a half-read result. (a) **Pages:** after 200 result pages across all its parts the event gets no controls, logged as `page_limit`, and is not searched again. (b) **Run time:** a run lasts about two minutes, so a search that runs short of time is logged as `cut_off` (or `not_asked` if it never asked) and repeated once in the next run (item 18); a repeat after a cut-off waits behind that run's new events and may find no time left. Every event left without controls is reported, counted by reason.
+32. **Zero and Holm** (complete items 23 and 25): a resample difference within 1e-12 of zero counts as zero, for the interval and for the p-value. A secondary outcome that cannot be computed stays in the Holm family of three, counted as p = 1 and reported as not computed.
+
 ## What this costs the study
 
 - A shorter window means fewer events. How many is unknown, and fewer than 100 comparable sets means no directional claim.
