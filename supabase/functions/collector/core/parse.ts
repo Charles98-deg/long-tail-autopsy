@@ -114,3 +114,12 @@ export function parseTokens(body: Uint8Array): Map<string, string | null> {
   }
   return out;
 }
+
+const NUMBER_FIELDS = ["reserve_in_usd", "base_token_liquidity_usd", "quote_token_liquidity_usd",
+  "base_token_balance", "quote_token_balance", "total_reserve_in_usd"];
+
+/** Values that were sent but could not be accepted. An absent one is not counted. */
+export function rejectedNumbers(body: Uint8Array): number {
+  return document(body).data.flatMap((item) => NUMBER_FIELDS.map((f) => item?.attributes?.[f]))
+    .filter((v) => v !== undefined && v !== null && decimal(v) === null).length;
+}

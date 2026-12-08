@@ -26,6 +26,7 @@ REF = "obxkozvwllerfnvrgngh"
 POOLER = "aws-0-eu-west-2.pooler.supabase.com:6543"
 FUNCTION_URL = f"https://{REF}.supabase.co/functions/v1/collector"
 SECRET_FILE = Path.home() / ".collector_secret"
+SWITCHED_ON = Path.home() / ".collector_switched_on"
 SUPABASE = [str(Path.home() / ".bun/bin/bunx"), "supabase@3.5.0"]
 ENV = {**os.environ, "DO_NOT_TRACK": "1", "SUPABASE_TELEMETRY_DISABLED": "1"}
 
@@ -77,9 +78,16 @@ def rotate() -> None:
         write_private(env_file, f"COLLECTOR_SECRET={gate}\nCOLLECTOR_DB_URL={db_url}\n")
         cli(folder, "secrets", "set", f"--remote={REF}", "--env-file", str(env_file), "--yes")
         print("function secrets: set")
+        # The timer sends the vault copy: leave it behind and every run is refused.
+        vault = Path(folder) / "vault.sql"
+        write_private(vault, vault_sql(gate))
+        cli(folder, "db", "query", f"--remote={REF}", "--file", str(vault), "--yes")
+        print("vault: set")
 
 
 def call() -> None:
+    if SWITCHED_ON.exists():
+        raise SystemExit("the timer is switched on and must be the only caller")
     request = urllib.request.Request(FUNCTION_URL, method="POST",
                                      headers={"x-collector-secret": read_secret("COLLECTOR_SECRET")})
     try:
@@ -106,6 +114,7 @@ def switch_on() -> None:
         print("vault: set")
         ops = Path(__file__).resolve().parents[1] / "supabase" / "ops" / "switch_on.sql"
         cli(folder, "db", "query", f"--remote={REF}", "--file", str(ops), "--yes")
+        write_private(SWITCHED_ON, "")
         print("timer: on")
 
 

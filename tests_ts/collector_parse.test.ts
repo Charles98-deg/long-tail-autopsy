@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import majorsCopy from "../supabase/functions/collector/core/major_tokens.json";
 import majorsConfig from "../config/major_tokens.json";
-import { parseList, parsePools, parseTokens } from "../supabase/functions/collector/core/parse";
+import { parseList, parsePools, parseTokens, rejectedNumbers } from "../supabase/functions/collector/core/parse";
 import { entryDecision, listExclusion, readingStatus } from "../supabase/functions/collector/core/rules";
 
 const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
@@ -120,5 +120,13 @@ describe("very long decimals", () => {
 
   test("an absurd length is still refused", () => {
     expect(parsePools(body(`1.${"7".repeat(101)}`)).get("POOL1")!.reserve).toBeNull();
+  });
+});
+
+describe("numbers we refuse are counted, absent ones are not", () => {
+  const bytes2 = (attributes: object) => new TextEncoder().encode(JSON.stringify({ data: [{ attributes }] }));
+  test("present but unreadable counts; null, missing and good do not", () => {
+    expect(rejectedNumbers(bytes2({ reserve_in_usd: "1", base_token_liquidity_usd: null }))).toBe(0);
+    expect(rejectedNumbers(bytes2({ reserve_in_usd: "-1", total_reserve_in_usd: "abc", quote_token_balance: 2 }))).toBe(2);
   });
 });

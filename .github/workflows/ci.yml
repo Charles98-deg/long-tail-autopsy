@@ -10,3 +10,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: make test
       - run: make demo
+      - uses: oven-sh/setup-bun@v2
+      - run: bun --no-env-file test ./tests_ts/

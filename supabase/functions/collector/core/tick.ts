@@ -4,7 +4,7 @@
 import { brakeAtRunStart } from "./brake.ts";
 import { eventId, runIdOf } from "./clock.ts";
 import { type CgRecord, type CgResult, makeCgClient } from "./http.ts";
-import { type Listed, parseList, parsePools, parseTokens } from "./parse.ts";
+import { type Listed, parseList, parsePools, parseTokens, rejectedNumbers } from "./parse.ts";
 import { batches, entryDecision, readingStatus, tokensOf, type Wanted } from "./rules.ts";
 import { CHECK_HOURS, checkAction, inEntryWindow, isLate, orderDue } from "./schedule.ts";
 import { censor, type Reading, selectControls } from "./select.ts";
@@ -137,7 +137,13 @@ async function work(deps: TickDeps, start: Date, runId: string, result: TickResu
     );
     if (!tokenRes.ok) return "failed";
     try {
-      return { pools: parsePools(poolRes.body), tokens: parseTokens(tokenRes.body) };
+      const pair = { pools: parsePools(poolRes.body), tokens: parseTokens(tokenRes.body) };
+      const refused = rejectedNumbers(poolRes.body) + rejectedNumbers(tokenRes.body);
+      if (refused) {
+        await db`insert into collector.alerts (run_id, severity, code, detail)
+          values (${runId}, 'high', 'rejected_number', ${String(refused)})`;
+      }
+      return pair;
     } catch {
       await db`insert into collector.alerts (run_id, severity, code) values (${runId}, 'high', 'bad_reading_shape')`;
       return "failed";

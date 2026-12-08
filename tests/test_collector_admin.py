@@ -40,3 +40,23 @@ def test_vault_sql_refuses_anything_but_our_own_password():
     for bad in ("", "x" * 64, "ab" * 31, "'); --".ljust(64, "a")):
         with pytest.raises(SystemExit):
             admin.vault_sql(bad)
+
+
+def test_rotate_also_replaces_the_vault_copy_the_timer_sends(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(admin, "SECRET_FILE", tmp_path / "secret")
+    monkeypatch.setattr(admin, "cli", lambda folder, *a: calls.append(
+        (a[0], Path(a[a.index("--file") + 1]).read_text() if "--file" in a else "")) or "")
+    admin.rotate()
+    gate = admin.read_secret("COLLECTOR_SECRET")
+    assert [c[0] for c in calls] == ["db", "secrets", "db"]
+    assert "vault." in calls[2][1] and gate in calls[2][1]
+
+
+def test_manual_call_is_refused_once_the_timer_is_on(tmp_path, monkeypatch):
+    import pytest
+    marker = tmp_path / "on"
+    marker.write_text("")
+    monkeypatch.setattr(admin, "SWITCHED_ON", marker)
+    with pytest.raises(SystemExit, match="switched on"):
+        admin.call()

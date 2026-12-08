@@ -443,4 +443,13 @@ describe("a day in synthetic time", () => {
     expect((await owner`select 1 from public.board_v where pool_address = 'PROBEPOOL'`).length).toBe(0);
     await owner`alter table collector.arming enable always trigger s_once`;
   });
+
+  test("a number the collector cannot accept raises a serious alert", async () => {
+    created.BADNUMPOOL = "2026-12-10T16:20:00Z";
+    world.lists = ["BADNUMPOOL"];
+    world.totals = { BADNUMPOOLTOKEN: "-5" };
+    await run("2026-12-10T16:45:05Z");
+    expect((await owner`select 1 from collector.alerts where code = 'rejected_number' and severity = 'high'`).length).toBe(1);
+    world.totals = undefined;
+  });
 });
