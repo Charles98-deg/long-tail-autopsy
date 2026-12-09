@@ -11,7 +11,7 @@ It stops by itself on 15 Dec 01:10 UTC. S = 2026-12-08T19:30:01Z. Decisions: `do
 ## Done
 - Collector: 61 scheduled runs from S to 9 Dec 10:30 UTC, all OK, 15 of 15 list pages each time, 15 to 25 CoinGecko calls per run, 0 high alerts.
 - Health check `scripts/smoke.sh` and the hourly `smoke` GitHub Action (green runs on 8 Dec 19:50 and 9 Dec 04:45).
-- Site on GitHub Pages: https://charles98-deg.github.io/long-tail-autopsy/ (screenshots in `docs/screens/`).
+- Site (main link, Vercel; GitHub Pages is the backup): https://trendautopsy.vercel.app/ (screenshots in `docs/screens/`).
 - `docs/ARCHITECTURE.md` (four diagrams, file-and-line proofs checked against the code) and a README that matches the live system.
 - `docs/SHARE.md`.
 

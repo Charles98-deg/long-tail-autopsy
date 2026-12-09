@@ -1,6 +1,6 @@
 # Share note
 
-**Live link:** https://charles98-deg.github.io/long-tail-autopsy/
+**Live link:** https://trendautopsy.vercel.app/
 
 **What it is, in three lines**
 1. Every 15 minutes it records which young Solana pools are on CoinGecko's onchain trending list, and keeps checking each one's liquidity at 1, 6, 24, 48 and 72 hours.

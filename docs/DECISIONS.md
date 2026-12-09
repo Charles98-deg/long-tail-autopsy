@@ -60,3 +60,8 @@ Review these after. Each line: what, then why.
 - **Next step for the owner:** run https://pagespeed.web.dev/analysis?url=https://charles98-deg.github.io/long-tail-autopsy/ once the daily quota resets, and send the numbers back.
 - **Accessibility:** axe-core 4 (WCAG 2.0 to 2.2 AA and best practices) found 0 violations on Board, a pool page, Finding and Method at 360 px; no horizontal scroll; every tap target 44 px or more; smallest text 12 px; one red seal per screen. At desktop width axe flags one Finding link as "target size" because it sits under the sticky tab bar at that scroll position; not seen at 360 px.
 - **Colour-blindness:** statuses checked under grayscale and a red-green (deuteranopia) simulation; filled, hollow and crossed dots plus the words LIVE / NOT LIVE and "read / not yet due / missed" all stay readable. Images: `docs/screens/before-after/colourblind-*.png`.
+
+## 22. Vercel is the main link (9 Dec 2026)
+- **Owner's instruction:** Vercel is linked to the repo and shows Direction A at https://trendautopsy.vercel.app; make it the main link. Verified 9 Dec: the root, `og.png`, `favicon.svg`, `apple-touch-icon.png` and `style.css` all return 200 there and the page carries "Powered by CoinGecko".
+- **Changed:** `og:url`, `og:image` and `twitter:image` in `site/index.html`, plus README, `docs/SHARE.md`, `docs/STATUS.md` and `scripts/site_url.txt` (the health check now reads the Vercel address). GitHub Pages stays up as a backup.
+- **Speed:** owner will run PageSpeed on the Vercel link and send the number; no further speed work until then. Impeccable update and doctor are skipped until after 15 Dec.

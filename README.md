@@ -3,7 +3,7 @@
 When a young Solana pool enters CoinGecko's onchain trending list, how often does its
 liquidity collapse within 72 hours, compared with matched pools that did not trend?
 
-**Live site:** https://charles98-deg.github.io/long-tail-autopsy/
+**Live site:** https://trendautopsy.vercel.app/ (backup: https://charles98-deg.github.io/long-tail-autopsy/)
 
 Powered by CoinGecko. The study design is pre-registered in `docs/METHODOLOGY.md`
 (committed before any data), with a dated amendment in `docs/METHODOLOGY_AMENDMENT_2026-12-07.md`.
