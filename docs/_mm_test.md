@@ -1,23 +1,51 @@
-# t1 graph
-```mermaid
-graph LR
-  a --> b
-```
-# t2 flowchart plain
+# experiments
+
+## stadium
 ```mermaid
 flowchart LR
-  a["A"] --> b["B"]
+  v(["V"]) --> b["B"]
 ```
-# t3 cylinder and label
+
+## diamond
 ```mermaid
 flowchart LR
-  a[("db")] -->|"x y"| b["B"]
+  a --> d{"Q?"}
+  d -->|"yes"| b["B"]
 ```
-# t4 subgraph
+
+## bidir
+```mermaid
+flowchart LR
+  a["A"] <-->|"HTTPS"| b["B"]
+```
+
+## dotted
+```mermaid
+flowchart LR
+  a["A"] -.-> b["B"]
+  c[("C")] -.-> a
+```
+
+## subgraph
 ```mermaid
 flowchart LR
   subgraph P["Pub"]
     a["A"]
   end
-  v(["V"]) -->|"r"| P
+  v["V"] -->|"r"| P
+```
+
+## subgraph_inner
+```mermaid
+flowchart LR
+  subgraph P["Pub"]
+    a["A"]
+  end
+  v["V"] -->|"r"| a
+```
+
+## dotx
+```mermaid
+flowchart LR
+  a["A"] -.-x|"no"| b["B"]
 ```
