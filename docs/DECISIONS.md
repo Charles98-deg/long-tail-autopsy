@@ -17,3 +17,12 @@ Review these after. Each line: what, then why.
 13. **Accepted risk (security review):** Supabase's `pg_net` lets any database account read the queued request, which holds the collector password for a moment. The public key cannot reach it. Not changed during the study.
 14. **Gemini review skipped:** out of quota until about 14 Dec. Reviews were ecc:code-reviewer and ecc:security-reviewer only.
 15. **Your staged changes to `CLAUDE.md` and `README.md` are left out of my commits** until the README link is added.
+
+## 16. README rewritten, Solana claim made honest (9 Dec 2026)
+- **Decision:** replaced the README with one that matches what runs today (Supabase collector, static site on GitHub Pages) and links the architecture doc, status and decisions. Kept the owner's wording for the CoinGecko list and the attribution line.
+- **Why:** the staged README described a Next.js `web/` app and local data files that are not the live system. It also said a 50-pool Solana sample "is cross-checked"; that check is not built, and the project rules forbid claiming Solana integration that does not exist. It now says "not built yet".
+- **Left alone:** the owner's staged `CLAUDE.md` edit (not mine to commit; it also names untracked files).
+
+## 17. Architecture doc taken from the helper's draft (9 Dec 2026)
+- **Decision:** merged `docs/ARCHITECTURE.md` as the helper wrote it, after checking its file-and-line proofs against the code: 52 of 53 references matched, the 53rd was ordinary prose.
+- **Why:** the user asked for diagrams built from real code. Rendering on GitHub is checked after the push.
