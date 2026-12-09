@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trending Autopsy: ALM / SOL (preview A)</title>
+<style>
+/* Direction A "Manila folder": warm paper, serif headlines, ruled-paper texture
+   From the generator (generated: Minimalism & Swiss; Fira (dropped: web font cost); light surfaces kept). Contrast computed on 9 Dec 2026:
+   ink/bg, muted/bg, accent/bg, red/bg all >= 4.5; rule/bg >= 3.
+   Fonts: two families, both system stacks, nothing to download. */
+:root {
+  /* colour roles */
+  --bg: #F4EFE3;            /* page */
+  --surface: #FBF8F0;       /* cards, rows */
+  --ink: #1B1812;           /* text, numbers, filled dots */
+  --muted: #5A5346;         /* labels, meta, hollow dots */
+  --rule: #8C8470;          /* hairlines, dot outlines (3:1 non-text) */
+  --accent: #1F5C73;        /* links, focus ring, LIVE mark: never red */
+  --red-pencil: #B3261E;    /* the seal mark only, one per screen */
+  /* type: px scale, nothing under 12 */
+  --font-head: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* tabular-nums on every figure */
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --lh: 1.4;
+  /* shape and space */
+  --radius: 2px; --tap: 44px;
+  --s-4: 4px; --s-8: 8px; --s-12: 12px; --s-16: 16px; --s-24: 24px; --s-32: 32px;
+  /* one texture: faint ruled-paper lines behind the page */
+  --texture: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(140,132,112,.22) 27px 28px);
+  /* one motion: dots fill in one after another, 40 ms apart, 180 ms each, ease-out */
+  --motion-ms: 180ms; --motion-ease: ease-out;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-ms: 0ms; } }
+
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);background-image:var(--texture);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--t-16);line-height:var(--lh);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+a{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.head{font-family:var(--font-head)}
+.seal{display:inline-block;color:var(--red-pencil);border:2px solid var(--red-pencil);
+  background:var(--surface);padding:6px 12px;font-family:var(--font-head);font-style:italic;
+  font-weight:700;font-size:var(--t-14);line-height:1.3;letter-spacing:.01em;
+  transform:rotate(-1.2deg);border-radius:var(--radius)}
+.live{display:inline-flex;align-items:center;gap:var(--s-8);font-weight:700;font-size:var(--t-14);
+  color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);
+  padding:var(--s-8) var(--s-12);line-height:1.3}
+.live .mark{color:var(--accent)}
+.dot{display:block;flex:none;transform-origin:center}
+@keyframes fill{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+.dot{animation:fill var(--motion-ms) var(--motion-ease) both;animation-delay:calc(var(--i)*40ms)}
+@media (prefers-reduced-motion: reduce){.dot{animation:none}}
+.attr{font-size:var(--t-14);color:var(--muted)}
+.nw{white-space:nowrap}
+
+
+.wrap{max-width:480px;margin:0 auto;padding:0 var(--s-12) var(--s-24)}
+.strip{display:flex;padding-top:0}
+.tab{background:var(--surface);border:1px solid var(--rule);border-bottom:0;border-radius:6px 6px 0 0;
+  padding:6px var(--s-12);font-size:var(--t-12);letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin-bottom:-1px;position:relative}
+.back{display:inline-flex;align-items:center;min-height:var(--tap);padding:0 var(--s-4);font-size:var(--t-14);color:var(--accent)}
+.sheet{background:var(--surface);border:1px solid var(--rule);border-radius:0 var(--radius) var(--radius) var(--radius);padding:var(--s-16)}
+.no{display:inline-block;font-family:var(--font-head);font-weight:700;font-size:var(--t-14);border:1px solid var(--ink);
+  padding:1px 8px;border-radius:var(--radius);background:var(--bg)}
+h1{font-family:var(--font-head);font-size:var(--t-32);line-height:1.1;margin:var(--s-8) 0 var(--s-4);letter-spacing:-.01em}
+.sub{margin:0;color:var(--muted);font-size:var(--t-14)}
+.seal-row{margin:var(--s-16) 0 var(--s-4);padding:2px 0 4px 2px}
+h2{font-family:var(--font-head);font-size:var(--t-20);margin:var(--s-24) 0 var(--s-8);padding-bottom:var(--s-4);border-bottom:1px solid var(--rule)}
+dl.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:var(--s-8) var(--s-16);font-size:var(--t-14)}
+dl.facts dt{color:var(--muted)}
+dl.facts dd{margin:0;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:var(--t-14)}
+caption{text-align:left;color:var(--muted);font-size:var(--t-12);padding-bottom:var(--s-8)}
+th{font-size:var(--t-12);font-weight:600;color:var(--muted);text-align:left;padding:var(--s-8) var(--s-8) var(--s-8) 0;border-bottom:1px solid var(--rule)}
+td,tbody th{padding:var(--s-12) var(--s-8) var(--s-12) 0;border-bottom:1px solid rgba(140,132,112,.45);vertical-align:middle}
+tbody th{font-size:var(--t-14);font-weight:700;color:var(--ink);font-family:var(--font-head)}
+.state{display:inline-flex;align-items:center;gap:var(--s-8)}
+.num{text-align:right;white-space:nowrap;font-weight:600}
+th.num{text-align:right}
+.ph{color:var(--muted);font-weight:400}
+.ext{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);min-height:var(--tap);margin-top:var(--s-16);
+  padding:0 var(--s-12);border:1px solid var(--accent);border-radius:var(--radius);font-weight:600;font-size:var(--t-14);text-decoration:none;background:var(--bg)}
+.ext:hover{background:#fff}
+.addr{margin:var(--s-8) 0 0;font-size:var(--t-12);color:var(--muted)}
+.foot{margin-top:var(--s-24);padding-top:var(--s-12);border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:var(--s-4)}
+.foot .attr{color:var(--ink);font-weight:600}
+.foot small{font-size:var(--t-12);color:var(--muted)}
+
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="preview-board.html">&larr; All cases</a>
+<div class="strip"><div class="tab">Case file &middot; Solana</div></div>
+<main class="sheet">
+  <span class="no">No. 13</span>
+  <h1>ALM / SOL</h1>
+  <p class="sub">pumpswap &middot; rank 35 at entry</p>
+  <div class="seal-row"><span class="seal">No verdict on a single pool</span></div>
+
+  <h2>Entry</h2>
+  <dl class="facts">
+    <dt>Entered trending</dt><dd>9 Dec 2026, 03:15:01 UTC</dd>
+    <dt>Liquidity at entry</dt><dd>$257,852.52</dd>
+    <dt>Group</dt><dd>Main group</dd>
+    <dt>Lookalikes</dt><dd>3 lookalikes; their names are published after 15 Dec</dd>
+  </dl>
+
+  <h2>Check-ins <span class="sum" style="font-family:var(--font-body);font-size:var(--t-12);font-weight:400;color:var(--muted)">&middot; 3 of 6 read</span></h2>
+  <table>
+    <caption>Pool liquidity in US dollars at each check-in, as recorded.</caption>
+    <thead><tr><th scope="col">Check-in</th><th scope="col">State</th><th scope="col" class="num">Reading</th></tr></thead>
+    <tbody>
+<tr><th scope="row">entry</th><td><span class="state"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg>read</span></td><td class="num">$257,852.52</td></tr>
+<tr><th scope="row">1h</th><td><span class="state"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg>read</span></td><td class="num">$257,952.03</td></tr>
+<tr><th scope="row">6h</th><td><span class="state"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg>read</span></td><td class="num">$42,830.02</td></tr>
+<tr><th scope="row">24h</th><td><span class="state"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg>not yet due</span></td><td class="num"><span class="ph">not yet due</span></td></tr>
+<tr><th scope="row">48h</th><td><span class="state"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg>not yet due</span></td><td class="num"><span class="ph">not yet due</span></td></tr>
+<tr><th scope="row">72h</th><td><span class="state"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg>not yet due</span></td><td class="num"><span class="ph">not yet due</span></td></tr>
+    </tbody>
+  </table>
+
+  <a class="ext" href="https://www.geckoterminal.com/solana/pools/HCJQeigNKtXYAhtaTUnBQVdhePZcJ923xT1yijvhFVad" rel="noopener noreferrer" target="_blank"><span>View this pool on GeckoTerminal</span><span aria-hidden="true">&#8599;</span></a>
+  <p class="addr">Pool address: HCJQeigNKtXYAhtaTUnBQVdhePZcJ923xT1yijvhFVad</p>
+</main>
+<footer class="foot"><span class="attr">Powered by CoinGecko</span>
+<small>Readings are dollars of pool liquidity, shown as recorded. No results are published before 15 Dec 2026.</small></footer>
+</div>
+</body>
+</html>

@@ -10,3 +10,6 @@ reports/
 screenshots/
 # derived board data (private: contains Coingecko-derived figures)
 site/data/
+
+# third-party reference screenshots
+docs/design/moodboard/*.png

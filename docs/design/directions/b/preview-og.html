@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trending Autopsy (link preview)</title>
+<meta name="description" content="Link preview image.">
+<style>
+/* Direction B "Night desk": dark case-file, monospace records, dot-grid texture
+   From the generator (generated: JetBrains Mono, clinical palette; inverted to dark, monospace via system stack). Contrast computed on 9 Dec 2026:
+   ink/bg, muted/bg, accent/bg, red/bg all >= 4.5; rule/bg >= 3.
+   Fonts: two families, both system stacks, nothing to download. */
+:root {
+  /* colour roles */
+  --bg: #0F1318;            /* page */
+  --surface: #171C23;       /* cards, rows */
+  --ink: #ECE8DF;           /* text, numbers, filled dots */
+  --muted: #A19B8E;         /* labels, meta, hollow dots */
+  --rule: #6B7380;          /* hairlines, dot outlines (3:1 non-text) */
+  --accent: #7FB8D6;        /* links, focus ring, LIVE mark: never red */
+  --red-pencil: #FF7A6B;    /* the seal mark only, one per screen */
+  /* type: px scale, nothing under 12 */
+  --font-head: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font-body: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* tabular-nums on every figure */
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --lh: 1.4;
+  /* shape and space */
+  --radius: 2px; --tap: 44px;
+  --s-4: 4px; --s-8: 8px; --s-12: 12px; --s-16: 16px; --s-24: 24px; --s-32: 32px;
+  /* one texture: faint dot grid like a desk blotter */
+  --texture: radial-gradient(rgba(236,232,223,.07) 1px, transparent 1px) 0 0/16px 16px;
+  /* one motion: the LIVE dot breathes once every 2.4 s (opacity .55 to 1); off under reduced motion */
+  --motion-ms: 180ms; --motion-ease: ease-out;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-ms: 0ms; } }
+
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--texture),var(--bg);color:var(--ink);font-family:var(--font-body);font-size:var(--t-14);line-height:var(--lh);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 var(--s-16)}
+.eyebrow{font-size:var(--t-12);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--font-head);font-size:var(--t-24);line-height:1.15;margin:var(--s-4) 0 var(--s-8);letter-spacing:-.01em;font-weight:700}
+.q{margin:0;font-size:var(--t-14);color:var(--ink)}
+.seal{display:inline-block;margin:0;padding:var(--s-8) var(--s-12);border:1.5px solid var(--red-pencil);border-radius:var(--radius);color:var(--red-pencil);font-size:var(--t-14);font-weight:700;letter-spacing:.02em;line-height:1.3;transform:rotate(-1.2deg);transform-origin:left center}
+.live{margin:0;font-size:var(--t-14);font-weight:700;color:var(--ink)}
+.nw{white-space:nowrap}
+.live .mark{font-size:18px;line-height:1;color:var(--accent);animation:breathe 2.4s ease-in-out infinite}
+.live .word{color:var(--accent);letter-spacing:.06em}
+@keyframes breathe{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.live .mark{animation:none}}
+.dots{display:inline-flex;gap:var(--s-8);align-items:center;vertical-align:middle}
+.dot{display:block;flex:none}
+.foot{margin-top:var(--s-32);border-top:1px solid var(--rule);padding:var(--s-16) 0 var(--s-24);color:var(--muted);font-size:var(--t-12)}
+.foot a{display:inline-flex;align-items:center;min-height:var(--tap);color:var(--ink);font-size:var(--t-14);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.foot p{margin:0 0 var(--s-4)}
+
+
+html,body{width:1200px;height:630px;margin:0;overflow:hidden}
+body{position:relative;background:var(--texture),var(--bg);font-size:20px}
+.frame{position:absolute;inset:28px;border:1px solid var(--rule);border-radius:var(--radius)}
+.tab{position:absolute;top:0;left:64px;transform:translateY(-50%);background:var(--bg);padding:0 14px;font-size:18px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.in{position:absolute;inset:0;padding:66px 84px 0}
+.t{margin:0;font-family:var(--font-head);font-size:84px;line-height:1;letter-spacing:-.02em;font-weight:700}
+.q{margin:20px 0 0;max-width:1040px;font-size:28px;line-height:1.3;color:var(--ink)}
+.seal{display:inline-block;margin:28px 0 0;padding:10px 20px;border:2px solid var(--red-pencil);border-radius:var(--radius);color:var(--red-pencil);font-size:24px;font-weight:700;letter-spacing:.02em;transform:rotate(-1.2deg);transform-origin:left center}
+.live{margin:26px 0 0;font-size:26px;font-weight:700}
+.live .a{color:var(--accent)}
+.motif{position:absolute;left:84px;bottom:64px}
+.motif .row{display:flex;align-items:center;gap:0}
+.motif .link{width:46px;height:2px;background:var(--rule);flex:none;margin:0 -2px}
+.motif .cap{margin:14px 0 0;font-size:18px;color:var(--muted);letter-spacing:.02em}
+.pw{position:absolute;right:84px;bottom:64px;font-size:18px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+
+</style>
+</head>
+<body>
+<div class="frame"><span class="tab">Case file &middot; Solana &middot; pre-registered</span></div>
+<div class="in">
+<h1 class="t">Trending Autopsy</h1>
+<p class="q">After a Solana pool enters CoinGecko&#x27;s trending list, does it lose most of its liquidity within 72 hours more often than a similar pool that never trended?</p>
+<p class="seal">Overall result sealed until 15 Dec 2026, 01:15 UTC</p>
+<p class="live"><span class="a"><span aria-hidden="true">●</span> LIVE</span> · 15 cases open · next check in 8 min</p>
+</div>
+<div class="motif" aria-hidden="true"><div class="row"><svg class="dot dot-read" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22.0" cy="22.0" r="19.5" fill="var(--ink)" stroke="var(--ink)" stroke-width="3"/></svg><span class="link"></span><svg class="dot dot-due" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22.0" cy="22.0" r="19.0" fill="none" stroke="var(--muted)" stroke-width="3"/></svg><span class="link"></span><svg class="dot dot-due" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22.0" cy="22.0" r="19.0" fill="none" stroke="var(--muted)" stroke-width="3"/></svg><span class="link"></span><svg class="dot dot-due" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22.0" cy="22.0" r="19.0" fill="none" stroke="var(--muted)" stroke-width="3"/></svg><span class="link"></span><svg class="dot dot-due" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22.0" cy="22.0" r="19.0" fill="none" stroke="var(--muted)" stroke-width="3"/></svg><span class="link"></span><svg class="dot dot-due" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22.0" cy="22.0" r="19.0" fill="none" stroke="var(--muted)" stroke-width="3"/></svg></div><p class="cap">entry, 1h, 6h, 24h, 48h, 72h</p></div>
+<div class="pw">Powered by CoinGecko</div>
+</body>
+</html>

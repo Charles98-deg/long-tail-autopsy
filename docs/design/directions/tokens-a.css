@@ -1,0 +1,28 @@
+/* Direction A "Manila folder": warm paper, serif headlines, ruled-paper texture
+   From the generator (generated: Minimalism & Swiss; Fira (dropped: web font cost); light surfaces kept). Contrast computed on 9 Dec 2026:
+   ink/bg, muted/bg, accent/bg, red/bg all >= 4.5; rule/bg >= 3.
+   Fonts: two families, both system stacks, nothing to download. */
+:root {
+  /* colour roles */
+  --bg: #F4EFE3;            /* page */
+  --surface: #FBF8F0;       /* cards, rows */
+  --ink: #1B1812;           /* text, numbers, filled dots */
+  --muted: #5A5346;         /* labels, meta, hollow dots */
+  --rule: #8C8470;          /* hairlines, dot outlines (3:1 non-text) */
+  --accent: #1F5C73;        /* links, focus ring, LIVE mark: never red */
+  --red-pencil: #B3261E;    /* the seal mark only, one per screen */
+  /* type: px scale, nothing under 12 */
+  --font-head: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: var(--font-body); /* tabular-nums on every figure */
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --lh: 1.4;
+  /* shape and space */
+  --radius: 2px; --tap: 44px;
+  --s-4: 4px; --s-8: 8px; --s-12: 12px; --s-16: 16px; --s-24: 24px; --s-32: 32px;
+  /* one texture: faint ruled-paper lines behind the page */
+  --texture: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(140,132,112,.22) 27px 28px);
+  /* one motion: dots fill in one after another, 40 ms apart, 180 ms each, ease-out */
+  --motion-ms: 180ms; --motion-ease: ease-out;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-ms: 0ms; } }

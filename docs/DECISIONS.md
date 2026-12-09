@@ -26,3 +26,16 @@ Review these after. Each line: what, then why.
 ## 17. Architecture doc taken from the helper's draft (9 Dec 2026)
 - **Decision:** merged `docs/ARCHITECTURE.md` as the helper wrote it, after checking its file-and-line proofs against the code: 52 of 53 references matched, the 53rd was ordinary prose.
 - **Why:** the user asked for diagrams built from real code. Rendering on GitHub is checked after the push.
+
+## 18. "0 lookalikes" on the Finding page was expected, then resolved (9 Dec 2026)
+- **Question:** the page showed 8 pools followed and 0 lookalikes. Failing, or expected?
+- **Finding:** expected at that moment. Every pool then followed was created before S, and the rule (amendment item 19) gives those the reason `created_before_s` and no lookalikes. Since then, 5 events entered the main group; all 5 finished their draw with controls (26 rows across the primary and relaxed lists). At 10:47 UTC the public board served 15 pools: 10 outside with `created_before_s`, and 5 with lookalikes. One of those 5 shows as "Outside main group" because its pool share is below 0.8 (the primary-cohort rule); it still gets lookalikes under the relaxed list. No code change needed.
+- **Evidence:** counts from `collector.events` and the public `board_v`; no readings queried.
+
+## 19. Design upgrade, steps 1 to 4 (9 Dec 2026): stopped for the owner's pick
+- **Concept:** the red-pencil mark is the seal on the overall result, not a reading. A first draft circled a reading below 80%; dropped because a per-pool outcome label is forbidden before scoring (amendment item 6, line 18).
+- **Moodboard:** six 360 px screenshots taken; PNGs are other sites' pages, so they stay local and are git-ignored. Notes are committed.
+- **Directions:** generator run three times (3 moods). Its raw output (green with Fira, blue with JetBrains Mono, navy with a serif) was used as input, not copied: web fonts dropped for load speed, palettes re-derived and contrast computed (all text pairs 4.5:1 or better, rules 3:1 or better).
+- **Fonts:** at most two families. A and C use a system serif plus a system sans; B uses one system monospace.
+- **Previews:** built by three helpers, each in its own folder, from the live public board (15 pools, 10:45 UTC run). No outcome labels, dollars only, lookalikes as a count. Pool page shows ALM / SOL, which has 3 of 6 readings; its raw dollar readings sit side by side, which is the per-pool numbers the owner asked to publish.
+- **Known gaps:** contrast of the final pages (not just tokens) is not yet re-measured; the animations were not seen in a live browser; only `site/` will change after the pick.

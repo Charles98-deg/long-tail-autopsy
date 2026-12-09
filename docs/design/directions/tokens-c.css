@@ -1,0 +1,28 @@
+/* Direction C "Lab report": cool white, navy headings, graph-paper texture
+   From the generator (generated: navy #1E3A5F, serif headings (EB Garamond swapped for system serif)). Contrast computed on 9 Dec 2026:
+   ink/bg, muted/bg, accent/bg, red/bg all >= 4.5; rule/bg >= 3.
+   Fonts: two families, both system stacks, nothing to download. */
+:root {
+  /* colour roles */
+  --bg: #F5F7FA;            /* page */
+  --surface: #FFFFFF;       /* cards, rows */
+  --ink: #0F1B2D;           /* text, numbers, filled dots */
+  --muted: #4B5A6E;         /* labels, meta, hollow dots */
+  --rule: #7A8799;          /* hairlines, dot outlines (3:1 non-text) */
+  --accent: #1E3A5F;        /* links, focus ring, LIVE mark: never red */
+  --red-pencil: #B42318;    /* the seal mark only, one per screen */
+  /* type: px scale, nothing under 12 */
+  --font-head: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: var(--font-body); /* tabular-nums on every figure */
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --lh: 1.4;
+  /* shape and space */
+  --radius: 2px; --tap: 44px;
+  --s-4: 4px; --s-8: 8px; --s-12: 12px; --s-16: 16px; --s-24: 24px; --s-32: 32px;
+  /* one texture: hairline graph-paper grid */
+  --texture: linear-gradient(rgba(122,135,153,.14) 1px, transparent 1px) 0 0/24px 24px, linear-gradient(90deg, rgba(122,135,153,.14) 1px, transparent 1px) 0 0/24px 24px;
+  /* one motion: a row lifts onto a white card with a 1 px navy left rule, 150 ms ease-out */
+  --motion-ms: 180ms; --motion-ease: ease-out;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-ms: 0ms; } }

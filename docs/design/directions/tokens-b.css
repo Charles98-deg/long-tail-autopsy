@@ -1,0 +1,28 @@
+/* Direction B "Night desk": dark case-file, monospace records, dot-grid texture
+   From the generator (generated: JetBrains Mono, clinical palette; inverted to dark, monospace via system stack). Contrast computed on 9 Dec 2026:
+   ink/bg, muted/bg, accent/bg, red/bg all >= 4.5; rule/bg >= 3.
+   Fonts: two families, both system stacks, nothing to download. */
+:root {
+  /* colour roles */
+  --bg: #0F1318;            /* page */
+  --surface: #171C23;       /* cards, rows */
+  --ink: #ECE8DF;           /* text, numbers, filled dots */
+  --muted: #A19B8E;         /* labels, meta, hollow dots */
+  --rule: #6B7380;          /* hairlines, dot outlines (3:1 non-text) */
+  --accent: #7FB8D6;        /* links, focus ring, LIVE mark: never red */
+  --red-pencil: #FF7A6B;    /* the seal mark only, one per screen */
+  /* type: px scale, nothing under 12 */
+  --font-head: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font-body: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* tabular-nums on every figure */
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --lh: 1.4;
+  /* shape and space */
+  --radius: 2px; --tap: 44px;
+  --s-4: 4px; --s-8: 8px; --s-12: 12px; --s-16: 16px; --s-24: 24px; --s-32: 32px;
+  /* one texture: faint dot grid like a desk blotter */
+  --texture: radial-gradient(rgba(236,232,223,.07) 1px, transparent 1px) 0 0/16px 16px;
+  /* one motion: the LIVE dot breathes once every 2.4 s (opacity .55 to 1); off under reduced motion */
+  --motion-ms: 180ms; --motion-ease: ease-out;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-ms: 0ms; } }

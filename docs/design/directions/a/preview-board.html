@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trending Autopsy: Board (preview A)</title>
+<style>
+/* Direction A "Manila folder": warm paper, serif headlines, ruled-paper texture
+   From the generator (generated: Minimalism & Swiss; Fira (dropped: web font cost); light surfaces kept). Contrast computed on 9 Dec 2026:
+   ink/bg, muted/bg, accent/bg, red/bg all >= 4.5; rule/bg >= 3.
+   Fonts: two families, both system stacks, nothing to download. */
+:root {
+  /* colour roles */
+  --bg: #F4EFE3;            /* page */
+  --surface: #FBF8F0;       /* cards, rows */
+  --ink: #1B1812;           /* text, numbers, filled dots */
+  --muted: #5A5346;         /* labels, meta, hollow dots */
+  --rule: #8C8470;          /* hairlines, dot outlines (3:1 non-text) */
+  --accent: #1F5C73;        /* links, focus ring, LIVE mark: never red */
+  --red-pencil: #B3261E;    /* the seal mark only, one per screen */
+  /* type: px scale, nothing under 12 */
+  --font-head: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, Consolas, monospace; /* tabular-nums on every figure */
+  --t-12: 12px; --t-14: 14px; --t-16: 16px; --t-20: 20px; --t-24: 24px; --t-32: 32px;
+  --lh: 1.4;
+  /* shape and space */
+  --radius: 2px; --tap: 44px;
+  --s-4: 4px; --s-8: 8px; --s-12: 12px; --s-16: 16px; --s-24: 24px; --s-32: 32px;
+  /* one texture: faint ruled-paper lines behind the page */
+  --texture: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(140,132,112,.22) 27px 28px);
+  /* one motion: dots fill in one after another, 40 ms apart, 180 ms each, ease-out */
+  --motion-ms: 180ms; --motion-ease: ease-out;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-ms: 0ms; } }
+
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);background-image:var(--texture);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--t-16);line-height:var(--lh);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+a{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.head{font-family:var(--font-head)}
+.seal{display:inline-block;color:var(--red-pencil);border:2px solid var(--red-pencil);
+  background:var(--surface);padding:6px 12px;font-family:var(--font-head);font-style:italic;
+  font-weight:700;font-size:var(--t-14);line-height:1.3;letter-spacing:.01em;
+  transform:rotate(-1.2deg);border-radius:var(--radius)}
+.live{display:inline-flex;align-items:center;gap:var(--s-8);font-weight:700;font-size:var(--t-14);
+  color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius);
+  padding:var(--s-8) var(--s-12);line-height:1.3}
+.live .mark{color:var(--accent)}
+.dot{display:block;flex:none;transform-origin:center}
+@keyframes fill{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}
+.dot{animation:fill var(--motion-ms) var(--motion-ease) both;animation-delay:calc(var(--i)*40ms)}
+@media (prefers-reduced-motion: reduce){.dot{animation:none}}
+.attr{font-size:var(--t-14);color:var(--muted)}
+.nw{white-space:nowrap}
+
+
+.wrap{max-width:480px;margin:0 auto;padding:0 var(--s-12) var(--s-24)}
+.strip{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s-8);padding-top:var(--s-12)}
+.tab{background:var(--surface);border:1px solid var(--rule);border-bottom:0;border-radius:6px 6px 0 0;
+  padding:6px var(--s-12);font-size:var(--t-12);letter-spacing:.08em;text-transform:uppercase;
+  font-weight:700;color:var(--muted);margin-bottom:-1px;position:relative}
+.strip .attr{font-size:var(--t-12);padding-bottom:6px}
+.sheet{background:var(--surface);border:1px solid var(--rule);border-radius:0 var(--radius) var(--radius) var(--radius);
+  padding:var(--s-16) var(--s-16) var(--s-16)}
+h1{font-family:var(--font-head);font-size:var(--t-32);line-height:1.1;margin:0 0 var(--s-8);letter-spacing:-.01em}
+.q{margin:0 0 var(--s-12);font-size:var(--t-16);line-height:1.4}
+.meta{margin:0 calc(-1*var(--s-16))}
+.meta .live{display:flex;border-left:0;border-right:0;border-radius:0;padding:10px var(--s-12) 10px var(--s-16);white-space:nowrap;font-weight:600;letter-spacing:-.01em}
+.seal-row{margin-top:var(--s-12);padding:2px 0 4px 2px}
+.listhead{display:flex;justify-content:space-between;align-items:baseline;margin:var(--s-16) 0 var(--s-4);padding:0 2px}
+.listhead h2{font-family:var(--font-head);font-size:var(--t-20);margin:0}
+.listhead span{font-size:var(--t-12);color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(6,38px);padding:var(--s-8) var(--s-12) var(--s-4) 17px;
+  font-size:var(--t-12);color:var(--muted);line-height:1.2;margin-top:var(--s-8)}
+.cols span{display:block;text-align:left}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s-4) var(--s-16);font-size:var(--t-12);color:var(--muted);padding:0 2px var(--s-4)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+ol.cases{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s-8)}
+.case{display:block;min-height:var(--tap);background:var(--surface);border:1px solid var(--rule);
+  border-left:4px solid var(--ink);border-radius:var(--radius);padding:var(--s-12);color:var(--ink);text-decoration:none}
+.case:hover{background:#fff}
+.case .top{display:flex;align-items:baseline;gap:var(--s-12)}
+.no{flex:none;font-family:var(--font-head);font-weight:700;font-size:var(--t-14);color:var(--ink);
+  border:1px solid var(--ink);padding:1px 7px;border-radius:var(--radius);background:var(--bg);white-space:nowrap}
+.name{font-family:var(--font-head);font-weight:700;font-size:var(--t-20);line-height:1.2;min-width:0}
+.facts{margin:var(--s-8) 0 0;font-size:var(--t-14);line-height:1.4;color:var(--muted)}
+.facts b{color:var(--ink);font-weight:600}
+.nw{white-space:nowrap}
+.checks{display:flex;align-items:center;justify-content:space-between;gap:var(--s-8);margin-top:var(--s-12);min-height:24px}
+.dots{display:grid;grid-template-columns:repeat(6,38px);align-items:center}
+.sum{font-size:var(--t-12);color:var(--muted);white-space:nowrap}
+.foot{margin-top:var(--s-24);padding-top:var(--s-12);border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:var(--s-4)}
+.foot .attr{color:var(--ink);font-weight:600}
+.foot small{font-size:var(--t-12);color:var(--muted)}
+
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<div class="strip"><div class="tab">Case file &middot; Solana</div><div class="attr">Powered by CoinGecko</div></div>
+<header class="sheet">
+  <h1>Trending Autopsy</h1>
+  <p class="q">When a Solana pool enters CoinGecko&rsquo;s top 40 trending list, does its liquidity fall by 80% or more within 72 hours more often than a lookalike pool that never trended?</p>
+  <div class="meta"><div class="live" role="status"><span class="mark" aria-hidden="true">●</span> <span>LIVE · 15 cases open · next check in 8 min</span></div></div>
+  <div class="seal-row"><span class="seal">Overall result sealed until <span class="nw">15 Dec 2026, 01:15 UTC</span></span></div>
+</header>
+<div class="listhead"><h2>Open cases</h2><span>newest first &middot; updated 10:45 UTC</span></div>
+<div class="legend" aria-label="Legend"><span><svg class="dot" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="--i:0"><circle cx="7.0" cy="7.0" r="6.0" fill="var(--ink)"/></svg> read</span><span><svg class="dot" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="--i:0"><circle cx="7.0" cy="7.0" r="5.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg> not yet due</span><span><svg class="dot" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false" style="--i:0"><circle cx="7.0" cy="7.0" r="5.8" fill="none" stroke="var(--ink)" stroke-width="1.6"/><path d="M4.0600000000000005 4.0600000000000005L9.94 9.94M9.94 4.0600000000000005L4.0600000000000005 9.94" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round"/></svg> missed</span></div>
+<div class="cols" aria-hidden="true"><span>entry</span><span>1h</span><span>6h</span><span>24h</span><span>48h</span><span>72h</span></div>
+<ol class="cases">
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 15</span><span class="name">bullieve / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 38 at entry</span><br>
+  <span class="nw"><b>$68,886</b> liquidity at entry</span><br>
+  <span class="nw">Main group &middot; 1 lookalike</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h not yet due, 6h not yet due, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">1 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 14</span><span class="name">401K9 / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 40 at entry</span><br>
+  <span class="nw"><b>$14,415</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h not yet due, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">2 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 13</span><span class="name">ALM / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 35 at entry</span><br>
+  <span class="nw"><b>$257,853</b> liquidity at entry</span><br>
+  <span class="nw">Main group &middot; 3 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 12</span><span class="name">Shitcoin / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 38 at entry</span><br>
+  <span class="nw"><b>$8,004</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 11</span><span class="name">AMEP / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 29 at entry</span><br>
+  <span class="nw"><b>$58,187</b> liquidity at entry</span><br>
+  <span class="nw">Main group &middot; 3 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 10</span><span class="name">BITCAT / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 37 at entry</span><br>
+  <span class="nw"><b>$37,246</b> liquidity at entry</span><br>
+  <span class="nw">Main group &middot; 3 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 9</span><span class="name">RUMORS / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 34 at entry</span><br>
+  <span class="nw"><b>$38,580</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 3 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 8</span><span class="name">ballhog / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 40 at entry</span><br>
+  <span class="nw"><b>$12,330</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 7</span><span class="name">SANTAHAT / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 3 at entry</span><br>
+  <span class="nw"><b>$30,271</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 6</span><span class="name">ZAP / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 40 at entry</span><br>
+  <span class="nw"><b>$19,600</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 5</span><span class="name">ARS / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 39 at entry</span><br>
+  <span class="nw"><b>$3,863</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 4</span><span class="name">BITCOINER / WBTC</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 36 at entry</span><br>
+  <span class="nw"><b>$34,378</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 3</span><span class="name">GRINDOOR / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 31 at entry</span><br>
+  <span class="nw"><b>$61,354</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 2</span><span class="name">SATINU / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 8 at entry</span><br>
+  <span class="nw"><b>$35,087</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+<li><a class="case" href="preview-pool.html">
+  <div class="top"><span class="no">No. 1</span><span class="name">Poppy / SOL</span></div>
+  <p class="facts"><span class="nw"><b>pumpswap</b> &middot; rank 4 at entry</span><br>
+  <span class="nw"><b>$25,211</b> liquidity at entry</span><br>
+  <span class="nw">Outside main group &middot; 0 lookalikes</span></p>
+  <div class="checks"><div class="dots" role="img" aria-label="Check-ins: entry read, 1h read, 6h read, 24h not yet due, 48h not yet due, 72h not yet due"><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:0"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:1"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:2"><circle cx="8.0" cy="8.0" r="7.0" fill="var(--ink)"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:3"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:4"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg><svg class="dot" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="--i:5"><circle cx="8.0" cy="8.0" r="6.8" fill="none" stroke="var(--muted)" stroke-width="1.7"/></svg></div>
+  <span class="sum">3 of 6 read</span></div>
+</a></li>
+</ol>
+<footer class="foot"><span class="attr">Powered by CoinGecko</span>
+<small>Readings are dollars of pool liquidity, shown as recorded. No results are published before 15 Dec 2026.</small></footer>
+</div>
+</body>
+</html>
