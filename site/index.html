@@ -3,30 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#F7F4EC">
-<meta name="description" content="Following Solana pools after they enter CoinGecko's trending list. Rules fixed in advance; the answer is counted once.">
+<meta name="theme-color" content="#F4EFE3">
 <title>Trending Autopsy</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="A pre-registered case file on Solana pools after they enter CoinGecko's trending list. Rules fixed in advance; the answer is counted once, on 15 Dec 2026.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trending Autopsy">
+<meta property="og:title" content="Trending Autopsy: do pools that trend lose their money more often?">
+<meta property="og:description" content="Every trending Solana pool is a numbered case, followed for 72 hours next to lookalikes. The overall result stays sealed until 15 Dec 2026.">
+<meta property="og:url" content="https://charles98-deg.github.io/long-tail-autopsy/">
+<meta property="og:image" content="https://charles98-deg.github.io/long-tail-autopsy/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Trending Autopsy: a case file with six check-in dots and a red seal reading overall result sealed until 15 Dec 2026.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Trending Autopsy: do pools that trend lose their money more often?">
+<meta name="twitter:description" content="Every trending Solana pool is a numbered case, followed for 72 hours next to lookalikes. The overall result stays sealed until 15 Dec 2026.">
+<meta name="twitter:image" content="https://charles98-deg.github.io/long-tail-autopsy/og.png">
+<meta name="twitter:image:alt" content="Trending Autopsy: a case file with six check-in dots and a red seal reading overall result sealed until 15 Dec 2026.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <header class="wrap top">
-  <p class="brand">Trending Autopsy</p>
-  <p class="meta">Solana · CoinGecko trending list</p>
-  <p class="stamp" id="stamp"></p>
+  <div class="brandrow"><p class="brand">Trending Autopsy</p><p class="credit">Powered by CoinGecko</p></div>
+  <p class="live" id="live"></p>
   <p class="banner" id="banner" role="status"></p>
 </header>
 
 <main class="wrap" id="main" tabindex="-1">
-  <h1>Solana pools after they trend</h1>
+  <h1>Do trending pools lose their money more often than lookalikes?</h1>
   <p>Loading.</p>
   <noscript><p>This page needs JavaScript to read the pool data.</p></noscript>
 </main>
 
 <footer class="wrap foot">
+  <p class="meta" id="stamp"></p>
   <p>Not trading advice. “Liquidity” is the money in a pool as CoinGecko reports it.</p>
   <p class="powered"><a class="tap" href="https://www.coingecko.com" rel="noopener noreferrer">Powered by CoinGecko</a></p>
 </footer>

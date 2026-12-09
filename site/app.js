@@ -48,17 +48,36 @@ function failed(what) {
   return [p(`Could not read ${what}. The fault is in the connection or on our side; it does not mean there is no data.`), retry];
 }
 
-const views = () => data.board.map((r) => m.poolView(r, Date.now()));
+const views = () => {
+  const numbers = m.caseNumbers(data.board);
+  return data.board.map((r) => ({ ...m.poolView(r, Date.now()), no: numbers.get(r.pool_address) }));
+};
+
+// The one red mark per screen: a static seal. The date stays on one line.
+function seal(text) {
+  const i = text.indexOf(" until ");
+  return el("p", { class: "seal" }, ...(i < 0 ? [text] : [text.slice(0, i + 7), el("span", {}, text.slice(i + 7))]));
+}
+
+// Check-in dots: filled = read, hollow = not yet due, crossed = missed. Words travel with them.
+const STATE_WORD = { read: "read", "missed (request failed)": "missed", "not yet due": "not yet due" };
+const dotClass = (state) => (state === "read" ? "read" : state === "not yet due" ? "due" : "missed");
+const dot = (state) => el("span", { class: `dot ${dotClass(state)}` });
+const dots = (v) => el("span", { class: "dots", role: "img",
+  "aria-label": `${v.read} of ${v.checks.length} check-ins read: ${v.checks.map((c) => `${c.label.toLowerCase()} ${STATE_WORD[c.state] ?? c.state}`).join(", ")}.` },
+  ...v.checks.map((c) => dot(c.state)));
 
 // ---- Board ----
 
-function poolRow(v) {
-  return el("li", {}, el("a", { class: "row", href: `#pool/${v.address}` },
-    el("span", { class: "rank" }, v.rank),
-    el("span", { class: "name", title: v.name }, v.name),
-    el("span", { class: "liq" }, v.entry),
-    el("span", { class: "meta" }, `${v.dex} · ${m.isAddress(v.address) ? m.shortAddr(v.address) : ""} · age at entry ${v.age} · entered ${v.entered}`),
-    el("span", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, v.progress))));
+function caseRow(v) {
+  const lookalikes = `${v.lookalikes} ${v.lookalikes === 1 ? "lookalike" : "lookalikes"}`;
+  return el("li", {}, el("a", { class: "case", href: `#pool/${v.address}` },
+    el("span", { class: "case-head" },
+      el("span", { class: "no" }, `No. ${v.no}`),
+      el("span", { class: "name", title: v.name }, v.name),
+      el("span", { class: "liq" }, v.entry)),
+    el("span", { class: "sub" }, `${v.dex} · ${v.rank} · ${v.outside ? "Outside main group" : "Main group"}`),
+    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} read · ${lookalikes}`))));
 }
 
 function sourceLinks(address) {
@@ -74,18 +93,19 @@ const notInStudy = (address) => [
 ].filter(Boolean);
 
 function boardView() {
-  const head = [
-    h1("What happens to Solana pools after they trend?"),
+  const head = [h1("Do trending pools lose their money more often than lookalikes?")];
+  if (!data.result?.length) head.push(seal(m.SEAL_BOARD));
+  const about = [
     p("We follow young pools that enter CoinGecko’s trending list for 72 hours, next to up to three lookalike pools that were not on it."),
     p(inLink("#finding", "The answer is counted once, on 15 Dec →")),
   ];
-  if (data.board === undefined) return [...head, p("Loading pools.")];
-  if (data.board === null) return [...head, ...failed("the pool list")];
+  if (data.board === undefined) return [...head, p("Loading pools."), ...about];
+  if (data.board === null) return [...head, ...failed("the pool list"), ...about];
   const all = views();
   if (!all.length) {
-    return [...head, p(`No pool is in the study yet. Collection started ${m.utc(m.COLLECTION_START)}; a pool appears here after it enters the trending list and its first reading succeeds.`)];
+    return [...head, p(`No pool is in the study yet. Collection started ${m.utc(m.COLLECTION_START)}; a pool appears here after it enters the trending list and its first reading succeeds.`), ...about];
   }
-  const input = el("input", { id: "find", type: "search", placeholder: "Token name or pool address", autocomplete: "off", spellcheck: "false" });
+  const input = el("input", { id: "find", type: "search", placeholder: "Find a pool", "aria-label": "Find a pool we follow, by name or address", autocomplete: "off", spellcheck: "false" });
   input.value = query;
   const results = el("div", { "aria-live": "polite" });
   const draw = () => {
@@ -93,13 +113,14 @@ function boardView() {
     if (found.notInStudy) results.replaceChildren(...notInStudy(found.notInStudy));
     else if (!found.rows.length) results.replaceChildren(p("No followed pool matches. Paste the full pool address to check whether it is in the study."));
     else results.replaceChildren(
-      h2(`Followed pools · ${found.rows.length}`),
-      note("Newest entry first. The dollar figure is the pool’s liquidity at entry; # is its rank on the trending list then."),
-      el("ul", { class: "rows" }, ...found.rows.map(poolRow)));
+      el("p", { class: "legend" },
+        dot("read"), " read  ", dot("not yet due"), " not yet due  ", dot("missed (request failed)"), " missed. ",
+        `${found.rows.length} followed, newest first. Dots: entry, 1h, 6h, 24h, 48h, 72h. Dollar figure: liquidity at entry.`),
+      el("ul", { class: "cases" }, ...found.rows.map(caseRow)));
   };
   input.addEventListener("input", () => { query = input.value; draw(); });
   draw();
-  return [...head, el("label", { for: "find" }, "Find a pool we follow"), input, results];
+  return [...head, el("div", { class: "find" }, h2("Cases"), input), results, ...about];
 }
 
 // ---- Pool ----
@@ -149,8 +170,9 @@ function poolView(address) {
   if (!v) return [back, h1("Not in study"), ...notInStudy(address)];
   return [
     back,
-    el("div", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
+    el("div", { class: "badges" }, el("span", { class: "no" }, `No. ${v.no}`), ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
     h1(v.name, "pool-name"),
+    seal(m.SEAL_POOL),
     el("p", { class: "address" }, v.address),
     copyButton("Copy address", v.address),
     p(`This pool entered CoinGecko’s trending list when it was ${v.age} old. We read how much money is in it at 1h, 6h, 24h, 48h and 72h after that.`),
@@ -158,7 +180,7 @@ function poolView(address) {
     v.dots.length ? chart(v) : p("No dollar reading to draw."),
     note("Dots are real readings only. No line is drawn between checks."),
     h2("Check-ins"),
-    ledger(v.checks.map((c) => [c.label, c.text])),
+    el("dl", { class: "ledger" }, ...v.checks.map((c) => el("div", {}, el("dt", {}, dot(c.state), c.label), el("dd", {}, c.text)))),
     h2("Lookalikes that did not trend"),
     p(v.lookalikes
       ? `Lookalikes picked for this pool: ${v.lookalikes} (up to three). Their names and readings are published after the 15 Dec scoring.`
@@ -198,8 +220,8 @@ function counts() {
 
 function beforeResult() {
   return [
-    note("Finding · not out yet"),
     h1("When a young Solana pool starts trending on CoinGecko, is it more likely to lose its money?"),
+    seal(m.SEAL_BOARD),
     ...(data.result === null
       ? failed("whether the result is out")
       : [p("The answer is due on 15 Dec 2026. If the scoring run fails, it will be stated as pending.")]),
@@ -221,8 +243,8 @@ function beforeResult() {
 function afterResult(row) {
   const r = m.resultView(row);
   return [
-    note(`Finding · scored ${r.scored} · ${r.label}`),
     h1("Did young pools lose their money more often after trending?"),
+    note(`Scored ${r.scored} · ${r.label}`),
     p(el("strong", {}, r.verdict)),
     h2("Share that lost 80% or more within 72 hours"),
     p("Trending pools"),
@@ -263,7 +285,6 @@ function methodView() {
   const step = (title, body) => el("span", {}, el("strong", {}, `${title}. `), body);
   const status = (name, meaning) => el("div", {}, el("div", { class: "badges" }, ...badges([name])), p(meaning));
   return [
-    note("Method"),
     h1("How we measure it, in five steps"),
     p("The rules were written down before any data came in, so the answer cannot be bent to fit a story."),
     list("ol", [
@@ -320,7 +341,16 @@ function render() {
 
 function header() {
   const row = data.status?.[0];
-  $("stamp").textContent = row ? `Last updated ${m.utc(row.last_run_at)}` : "";
+  const stamp = row ? `Last updated ${m.utc(row.last_run_at)}` : "";
+  if ($("stamp").textContent !== stamp) $("stamp").textContent = stamp;
+  let line = { live: false, text: "" };
+  if (data.status === null) line = { live: false, text: "○ NOT LIVE · could not check the watcher" };
+  else if (data.status) line = m.liveLine(row ?? null, Array.isArray(data.board) ? views() : null, Date.now());
+  // The round mark is colour-coded but the words LIVE / NOT LIVE and its fill carry the meaning.
+  if ($("live").textContent !== line.text) {
+    $("live").replaceChildren(...(line.text ? [el("span", { class: "mark", "aria-hidden": "true" }, line.text.slice(0, 1)), line.text.slice(1)] : []));
+  }
+  $("live").classList.toggle("off", !line.live);
   let text = "";
   if (data.status === null) text = "Could not check when the data was last updated, so it may be out of date.";
   else if (data.status) text = m.banner(row ?? null, Date.now()) ?? "";
@@ -375,3 +405,4 @@ addEventListener("hashchange", () => {
 render();
 load();
 setInterval(load, REFRESH_MS);
+setInterval(header, 30 * 1000); // "next check in N min" moves between loads

@@ -243,7 +243,7 @@ describe("static page", () => {
     expect(css).toMatch(/\.powered[^}]*font-size:\s*14px/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
-    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src data:; base-uri 'none'; form-action 'none'"`);
+    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
     expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
     expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
     expect(html).not.toContain("data/");
@@ -253,5 +253,60 @@ describe("static page", () => {
     expect(src).toContain("up to three");
     expect(src).not.toMatch(/two lookalikes|24h trading volume/i);
     expect(src).not.toContain("site/data");
+  });
+});
+
+describe("board top: live line, seals, case numbers", () => {
+  const status = (over: Record<string, unknown> = {}) => ({ last_run_at: "2026-12-09T17:05:00Z", last_status: "ok", brake_stopped: false, ...over });
+  const waiting = m.poolView(row({ chk_1h_state: "not yet due" }), NOW);
+  const done = m.poolView(
+    row({ chk_1h_state: "read", chk_6h_state: "read", chk_24h_state: "read", chk_48h_state: "read", chk_72h_state: "read" }), NOW);
+
+  test("open cases counts pools with a check not yet due", () => {
+    expect(m.openCases([waiting, done, waiting])).toBe(2);
+    expect(m.openCases([])).toBe(0);
+  });
+
+  test("next check is 1 to 15 minutes, on the quarter-hour grid", () => {
+    const at = (iso: string) => m.nextCheckMin(Date.parse(iso));
+    expect(at("2026-12-09T10:52:00Z")).toBe(8);
+    expect(at("2026-12-09T10:59:30Z")).toBe(1);
+    expect(at("2026-12-09T11:00:00Z")).toBe(15);
+    expect(at("2026-12-09T11:14:59Z")).toBe(1);
+  });
+
+  test("live line says LIVE with the counts when the heartbeat is fresh", () => {
+    const l = m.liveLine(status(), [waiting, done], NOW);
+    expect(l.live).toBe(true);
+    expect(l.text).toBe("● LIVE · 1 case open · next check in 5 min");
+  });
+
+  test("live line drops the case count while the board is unknown", () => {
+    expect(m.liveLine(status(), null, NOW).text).toBe("● LIVE · next check in 5 min");
+  });
+
+  test("stale, failed, stopped, missing: not live, with a different shape and words", () => {
+    for (const s of [status({ last_run_at: "2026-12-09T15:00:00Z" }), status({ last_status: "failed" }), status({ brake_stopped: true }), null]) {
+      const l = m.liveLine(s, [waiting], NOW);
+      expect(l.live).toBe(false);
+      expect(l.text.startsWith("○ NOT LIVE")).toBe(true);
+    }
+  });
+
+  test("after collection ends the line says closed", () => {
+    const l = m.liveLine(status(), [waiting], Date.parse("2026-12-15T02:00:00Z"));
+    expect(l).toEqual({ live: false, text: "○ CLOSED · collection ended 15 Dec 2026" });
+  });
+
+  test("case numbers follow entry order and ignore the row order", () => {
+    const rows = [row({ pool_address: "b", t0: "2026-12-09T10:00:00Z" }), row({ pool_address: "a", t0: "2026-12-08T20:00:00Z" })];
+    const n = m.caseNumbers(rows);
+    expect(n.get("a")).toBe(1);
+    expect(n.get("b")).toBe(2);
+  });
+
+  test("seals carry no data", () => {
+    expect(m.SEAL_BOARD).toBe("Overall result sealed until 15 Dec 2026, 01:15 UTC");
+    expect(m.SEAL_POOL).toBe("No verdict on a single pool");
   });
 });

@@ -152,6 +152,37 @@ export function banner(status, now) {
   return notes.length ? notes.join(" ") : null;
 }
 
+// ---- Board top: live line, seals, case numbers ----
+
+const SLOT_MS = 15 * 60 * 1000; // the watcher runs on :00 :15 :30 :45
+export const SEAL_BOARD = "Overall result sealed until 15 Dec 2026, 01:15 UTC";
+export const SEAL_POOL = "No verdict on a single pool";
+
+// A case is open while at least one of its check-ins is still not yet due.
+export const openCases = (views) => views.filter((v) => v.checks.some((c) => c.state === "not yet due")).length;
+
+// Minutes to the next slot on the 15-minute grid, 1 to 15.
+export const nextCheckMin = (now) => Math.ceil((Math.floor(now / SLOT_MS) * SLOT_MS + SLOT_MS - now) / 60000);
+
+// Case numbers follow entry order, oldest = 1, so a search never renumbers a pool.
+export function caseNumbers(rows) {
+  const order = [...rows].sort((a, b) => Date.parse(a.t0) - Date.parse(b.t0) || String(a.pool_address).localeCompare(String(b.pool_address)));
+  return new Map(order.map((r, i) => [r.pool_address, i + 1]));
+}
+
+// views: pool views, or null while the board is unknown. Shape and words differ
+// between the live and not-live states, so colour is never the only signal.
+export function liveLine(status, views, now) {
+  if (now > COLLECTION_END) return { live: false, text: "○ CLOSED · collection ended 15 Dec 2026" };
+  if (!status) return { live: false, text: "○ NOT LIVE · no update yet" };
+  const last = Date.parse(status.last_run_at);
+  if (Number.isNaN(last)) return { live: false, text: "○ NOT LIVE · update time unknown" };
+  const bad = status.last_status === "failed" || status.brake_stopped;
+  if (now - last > STALE_MS || bad) return { live: false, text: `○ NOT LIVE · last update ${utc(status.last_run_at)}` };
+  const cases = views ? ` · ${openCases(views)} ${openCases(views) === 1 ? "case" : "cases"} open` : "";
+  return { live: true, text: `● LIVE${cases} · next check in ${nextCheckMin(now)} min` };
+}
+
 const finite = (v) => Number.isFinite(number(v));
 const percent = (v) => (finite(v) ? `${(number(v) * 100).toFixed(1)}%` : "not computed");
 const signed = (v) => `${number(v) > 0 ? "+" : ""}${(number(v) * 100).toFixed(1)}`;
