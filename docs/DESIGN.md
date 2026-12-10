@@ -1,30 +1,152 @@
-# DESIGN: the evidence file
+---
+name: Trending Autopsy
+description: A dark, plain-spoken public record of what happens to Solana coins after they trend, with the final answer locked until 15 Dec 2026.
+colors:
+  night: "#070B14"
+  panel: "#0F1728"
+  panel-raised: "#151F36"
+  hairline: "#26324D"
+  rule: "#3A4A6B"
+  edge: "#5E73A0"
+  ink: "#F3F6FC"
+  ink-soft: "#DCE5F6"
+  muted: "#A9B6CF"
+  link: "#7DD3FC"
+  signal-cyan: "#22D3EE"
+  signal-blue: "#3B82F6"
+  amber: "#FBBF24"
+  stale: "#3A2E0B"
+typography:
+  display:
+    fontFamily: "Sora, system-ui, sans-serif"
+    fontSize: "clamp(25px, 7.4vw, 36px)"
+    fontWeight: 700
+    lineHeight: 1.14
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Sora, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+    lineHeight: 1.25
+  body:
+    fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+rounded:
+  control: "12px"
+  card: "14px"
+  pill: "999px"
+spacing:
+  xs: "8px"
+  sm: "12px"
+  md: "16px"
+  lg: "28px"
+components:
+  button-primary:
+    backgroundColor: "{colors.signal-cyan}"
+    textColor: "#04121F"
+    rounded: "14px"
+    height: "56px"
+  button-secondary:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    height: "44px"
+  coin-card:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "12px 14px"
+---
 
-> **10 Dec 2026:** the visual direction below (Direction A, light "Manila folder") was replaced by the dark clarity redesign. See `docs/DECISIONS.md` item 24 and `docs/design/clarity-notes.md`.
+# Design System: Trending Autopsy
 
-Status: concept written 9 Dec 2026. Three directions follow in `docs/design/directions/`; the owner picks one, then the chosen tokens are applied to `site/`. Until then `site/` keeps the approved "ledger" look (previous version of this file: git history).
+Superseded: the light "Manila folder / evidence file" direction (9 Dec 2026) is archived in `docs/design/archive/DESIGN-direction-a-light.md`. Why it changed: `docs/DECISIONS.md` items 24 and 25, `docs/design/clarity-notes.md`. Product rules still live in `docs/PRODUCT.md`, field names in `docs/CONTRACT.md`.
 
-## The idea, in one sentence
-**Trending Autopsy is an evidence file: a calm, forensic record where every pool is a numbered case, and the one red-pencil mark on each page is the seal on the verdict, which stays closed until the pre-registered scoring.**
+## Overview
 
-Why this fits: the study asks one narrow question and refuses to give a verdict early. A case file is patient, factual and dated. Red is rare, so when it appears it means something. The red mark says "sealed"; it is never driven by data, so it cannot leak an early answer. (A first draft circled a reading below 80%. Dropped: that would be a per-pool outcome label, which amendment item 6 and line 18 forbid before scoring.)
+**Creative North Star: "The Locked Ledger"** (my pick; the owner has not confirmed it)
 
-## Must-haves (these do not change with the direction)
-1. **Contrast:** WCAG AA. Text 4.5:1 or better, large text and UI marks 3:1 or better. Ratios are computed, not eyeballed.
-2. **Taps:** every tap target at least 44 x 44 px.
-3. **Attribution:** "Powered by CoinGecko" on every page, 10 px or larger (`scripts/smoke.sh` checks it).
-4. **No fake or early results:** no outcome label, count or comparison before the 15 Dec scoring. Placeholders say "not yet due", never a made-up value. Controls shown as a count only.
-5. **Statuses never by colour alone:** every status has a text label and a shape (filled, hollow, dashed, crossed).
-6. **Type:** at most two font families, loaded fast (system fonts count as free; any web font is subset, `font-display: swap`, preloaded, under 60 KB total).
+A calm, dark page that says in plain words what it is, shows live proof that it is running, and refuses to give an answer before 15 Dec. Deep navy-black surfaces, bright off-white text, one cyan-to-blue accent used on a single button per screen. No trading screens, no tickers, no green and red percentages.
 
-## The red-pencil rule
-Exactly one red mark per screen, and it is always the seal: a red pencil underline or stamp reading "Overall result sealed until 15 Dec 2026, 01:15 UTC" (or, on a pool page, "No verdict on a single pool"). It is static text, not computed from any reading. Never used for decoration, errors, links or statuses. Red is not used for pool readings at all.
+The visitor is usually a newsletter writer or a curious non-crypto reader on a phone. Every screen answers four questions before scrolling: what is this, why care, can I trust it, what do I tap. Words come from `docs/design/jargon-audit.md`; if a new word is needed, explain it in the "What do these words mean?" box.
 
-## Check-in dots
-Each Board row shows six marks for the checks at entry, 1h, 6h, 24h, 48h, 72h. Filled = read, hollow = not yet due, crossed = missed (request failed). Dots show only that a reading exists, never what it says. A text summary ("3 of 5 read") sits beside them for screen readers and for anyone who cannot tell the shapes apart.
+**Key characteristics:**
+- One plain headline and one sentence at the top of the home page (`docs/design/home-copy.md`).
+- The lock badge is static text, never driven by data.
+- Check-in dots are the product's one native motif: filled = done, hollow = not yet, crossed = missed.
 
-## The three directions
-Each one is a token file (colour roles, type scale, one texture, one motion) in `docs/design/directions/`. Previews use the live public board.
+## Colors
+
+Dark, cool, and quiet. One accent.
+
+- **Night** (#070B14): page background, with two faint radial washes (cyan top right, blue top left, 18 to 20% alpha) behind the hero only.
+- **Panel / Panel raised** (#0F1728 / #151F36): cards, pills, the tab bar, chart plate.
+- **Hairline / Rule** (#26324D / #3A4A6B): decoration only (card borders, dotted ledger leaders, step connector). Never the only edge of a control.
+- **Edge** (#5E73A0): the border of every control (buttons, inputs, live pill, lock badge, step icons). 3.9:1 on Night, 3.6:1 on Panel.
+- **Ink / Ink soft / Muted** (#F3F6FC / #DCE5F6 / #A9B6CF): text. 18:1, 14:1 and 8.8:1 on Panel.
+- **Signal cyan to blue** (#22D3EE to #3B82F6): the primary button fill, filled dots, the live mark, icon strokes. Button label #04121F is 10.5:1 on cyan and 5.1:1 on blue.
+- **Link** (#7DD3FC): links and focus rings.
+- **Amber** (#FBBF24): missed check-ins only.
+
+**The One Accent Rule.** Cyan-to-blue appears as a fill on at most one button per viewport (the hero button and the second button are never on screen together at 360 px). Detector note: its `dark-glow` warning on that button is accepted on purpose (owner's brief: one glowing accent).
+
+**The Never Alone Rule.** Status is never colour alone: every status has words and a shape.
+
+## Typography
+
+**Display and headings:** Sora (self-hosted `site/fonts/sora-latin.woff2`, 25 KB, variable weight, `font-display: swap`; CSP `font-src 'self'`).
+**Body:** the system sans stack. One web font only.
+
+- **Display** (700, `clamp(25px, 7.4vw, 36px)`, 1.14, -0.02em): the home headline and page titles.
+- **Headline** (700, 20px, 1.25): section titles. 17px for step titles, 21px for the example coin's name.
+- **Body** (400, 16px, 1.5): paragraphs; the hero sentence is 17px.
+- **Label** (600, 13px): badges, meta lines, counts. Smallest text on the site is 12px (credit link and chart labels, which render at 12 to 13px on a phone).
+- Numbers use tabular figures; long lines are capped (`.meta` 40rem).
+
+## Layout
+
+A single column, 44rem maximum, 16px side padding. Phone first: everything is checked at 360 px, then 1280 px. Order on the home page: live pill, headline, sentence, lock badge, main button, method link, "How it works" (three steps), one example coin, the main button again, the coin list, the words box. A sticky bottom tab bar (Coins / Answer / How it works) stays on every size. Tap targets are at least 44 x 44 px; the 12px "Powered by CoinGecko" link has a 44px hit area through padding. Motion is limited to a short rise on the hero and dot fill-ins, and is off under `prefers-reduced-motion`.
+
+## Elevation & Depth
+
+Tonal layering: Night, then Panel, then Panel raised, separated by hairlines. The only shadow is the primary button's soft offset glow (`0 10px 28px -6px rgba(34,211,238,.45)`). Nothing else glows.
+
+## Shapes
+
+Rounded rectangles: 12px controls, 14px cards and the main button, full pills for the live indicator and badges. Dots are 18px circles with a 2px border; the missed dot carries a drawn amber cross (CSS gradients, no glyph).
+
+## Components
+
+- **Primary button** ("See all coins we're tracking"): gradient fill, Sora 17px/700, 56px high, full width on phones, 22rem minimum width on desktop. Scrolls to the coin list and moves focus to its heading.
+- **Secondary button / copy button:** Panel fill, Edge border, 44px high.
+- **Live pill:** Panel, Edge border, a 9px cyan dot, `LIVE · watching N coins · next check in N min`. Hollow dot and "NOT LIVE" when the heartbeat is stale.
+- **Lock badge:** padlock icon in cyan stroke, static text, date on one line.
+- **Step list:** 44px icon tiles (eye, bars, clock; 2px strokes, drawn SVG), joined by a 2px connector.
+- **Example coin card:** Panel, hairline border; coin name, dollar chart (dots only, no connecting line, scale from $0), six-cell grid of raw dollar readings, a caption stating the fixed pick rule. Dollar readings only, never a comparison or an outcome word.
+- **Coin card:** name (Sora 18px), money at start, one meta line, six dots, counts.
+- **Badges:** Watching (solid cyan border), Missed check-in, Shown, not counted, Not tracked (dashed border).
+- **Words box:** a `details` element, one per page; 48px summary.
+- **Footer:** timestamp, the "not trading advice" line, the required "Statuses and results are computed by Trending Autopsy from CoinGecko data. They are not CoinGecko fields." line, "Data powered by" with the unmodified CoinGecko API logo on a white plate, and the GeckoTerminal line. "Powered by CoinGecko" also sits in the header on every page.
+
+## Do's and Don'ts
+
+**Do**
+- Use the words in `docs/design/jargon-audit.md`; add new terms to the words box.
+- Show raw dollar readings only until 15 Dec; keep the lock badge static.
+- Check every change at 360 px with axe, and compute contrast.
+
+**Don't**
+- Don't compare one coin's reading with another's, or with its own start, anywhere on the site.
+- Don't add gradient text, eyebrow labels above headings, side-stripe borders, emoji or glyph icons.
+- Don't add a second web font, or a second accent colour.
+- Don't touch the collector, data, contract or frozen method for design reasons.
 
 ## Fixed content (from the contract, not design)
+
 Field names and meanings: `docs/CONTRACT.md`. Design never renames, reorders away or hides a contract field, and never adds a number the contract does not provide.

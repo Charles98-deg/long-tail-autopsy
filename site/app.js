@@ -21,7 +21,7 @@ function el(tag, props = {}, ...children) {
 const p = (...c) => el("p", {}, ...c);
 const note = (...c) => el("p", { class: "meta" }, ...c);
 const h1 = (text, cls = "") => el("h1", { class: cls }, text);
-const h2 = (text, id) => el("h2", id ? { id } : {}, text);
+const h2 = (text, id) => el("h2", id ? { id, tabindex: "-1" } : {}, text);
 const list = (tag, items) => el(tag, {}, ...items.map((i) => el("li", {}, i)));
 const ledger = (pairs) =>
   el("dl", { class: "ledger" }, ...pairs.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
@@ -152,7 +152,7 @@ function story(all) {
     el("p", { class: "story-name" }, v.name),
     chart(v),
     readingsGrid(v),
-    note("Dollar readings only, as CoinGecko reports them. This coin was picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it. The final answer stays locked until 15 Dec."),
+    note("One coin is not the answer: the study compares many coins with similar ones that did not trend. This coin was picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it. Dollar readings only, as CoinGecko reports them. The final answer stays locked until 15 Dec."),
     p(inLink(`#pool/${v.address}`, "Open this coin →")));
 }
 
@@ -160,7 +160,9 @@ function ctaButton() {
   const b = el("button", { type: "button", class: "cta" }, "See all coins we’re tracking");
   b.addEventListener("click", () => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $("coins")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    const target = $("coins");
+    target?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    target?.focus({ preventScroll: true });
   });
   return b;
 }
@@ -168,7 +170,7 @@ function ctaButton() {
 function boardView() {
   const hero = [
     h1("When a Solana coin goes viral, does its money disappear?"),
-    p("We follow every young Solana coin that gets popular on CoinGecko and check how much money is still inside it for three days. The answer is counted once, on 15 Dec."),
+    p("We follow every young Solana coin that gets popular on CoinGecko for three days and compare it with similar coins that did not. The answer is counted once, on 15 Dec."),
   ];
   if (!data.result?.length) hero.push(seal(m.SEAL_BOARD));
   // The same button sits here so the first screen shows what to tap, and again after the example coin.
@@ -210,7 +212,7 @@ function chart(v) {
   const root = svg("svg", { class: "chart", viewBox: "0 0 320 170", role: "img",
     "aria-label": `Money inside the coin at each check-in, in dollars: ${v.dots.map((d) => `${v.checks[d.slot].label} ${d.text}`).join(", ")}.` });
   root.append(svg("line", { x1: 0, x2: 320, y1: 140, y2: 140 }),
-    svg("text", { x: 0, y: 12 }, `top of the scale: ${top.text}`),
+    svg("text", { x: 0, y: 16 }, `top of the scale: ${top.text}`),
     svg("text", { x: 0, y: 136 }, "$0"));
   for (const d of v.dots) root.append(svg("circle", { cx: x(d.slot), cy: 140 - (d.value / top.value) * 110, r: 5 }));
   v.checks.forEach((c, i) => root.append(svg("text", { x: x(i), y: 160, "text-anchor": "middle" }, c.label === "Start" ? "start" : c.label)));
@@ -265,7 +267,7 @@ function poolView(address) {
       ["Age then", v.age],
       ["Money inside then", v.entry],
       ["This pool’s share of the coin’s money", v.share],
-      ["Counted toward the answer", v.outside ? "No, shown only" : "Yes"],
+      ["Counted toward the answer", v.outside ? "No: shown, not counted" : "Yes"],
     ]),
     sourceLinks(v.address),
     shareButton(),
