@@ -237,10 +237,17 @@ describe("static page", () => {
 
   test("footer is in the HTML itself", () => {
     const footer = html.match(/<footer[\s\S]*<\/footer>/)?.[0] ?? "";
-    expect(footer).toContain('href="https://www.coingecko.com"');
-    expect(footer).toContain("Powered by CoinGecko");
+    expect(footer).toContain('href="https://www.coingecko.com/en/api/');
+    expect(footer).toContain('src="coingecko-api-logo.svg"');
+    expect(footer).toContain("Data powered by");
+    expect(footer).toContain("On-chain data provided by");
+    expect(footer).toContain("Statuses and results are computed by Trending Autopsy from CoinGecko data. They are not CoinGecko fields.");
     expect(footer).toContain("Not trading advice");
     expect(css).toMatch(/\.powered[^}]*font-size:\s*14px/);
+  });
+  test("exact attribution text sits in the header of every page, as a link, 10px or larger", () => {
+    expect(html).toMatch(/<a class="credit" href="https:\/\/www\.coingecko\.com\/[^"]*"[^>]*>Powered by CoinGecko<\/a>/);
+    expect(css).toMatch(/\.credit[^}]*font:\s*600 12px/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
     expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);

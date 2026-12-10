@@ -39,7 +39,7 @@ li { margin-bottom: 8px; }
 .brandrow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .brand { white-space: nowrap; }
 .brand { margin: 0; font: 700 var(--t-brand)/1.1 var(--head); letter-spacing: -.01em; }
-.credit { margin: 0; font: 600 12px/1.4 var(--sans); color: var(--muted); white-space: nowrap; }
+.credit { display: inline-block; margin: -12px 0; padding: 12px 0; font: 600 12px/1.4 var(--sans); color: var(--muted); white-space: nowrap; }
 .live { min-height: 34px; margin: 6px 0 0; padding: 6px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
   font: 600 13px/1.4 var(--sans); }
 .banner { margin: 8px 0 0; padding: 10px 12px; background: var(--stale); border: 1px solid var(--rule); border-radius: 2px; font-size: 14px; }
@@ -126,8 +126,11 @@ input::placeholder { color: var(--muted); }
 .cite { padding: 12px; background: var(--surface); border: 1px solid var(--rule); font: 12px/1.5 var(--sans); }
 
 .foot { margin-top: 32px; padding-top: 16px; padding-bottom: 8px; border-top: 3px double var(--rule); font-size: 12px; color: var(--muted); }
-.powered { font-size: 14px; font-weight: 600; }
+.note { color: var(--ink); }
+.powered { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .powered a { color: var(--ink); }
+.cglogo { display: block; height: 22px; width: auto; }
+.inl { display: inline-block; padding: 12px 0; margin: -12px 0; }
 
 .tabs { position: sticky; bottom: 0; display: flex; justify-content: center; background: var(--surface); border-top: 1px solid var(--rule); }
 .tabs a { display: flex; flex: 1; max-width: 14rem; align-items: center; justify-content: center; min-height: 48px; color: var(--ink);
