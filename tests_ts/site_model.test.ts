@@ -68,8 +68,8 @@ describe("hostile text", () => {
   });
 
   test("empty, missing and huge names", () => {
-    expect(m.poolView(row({ pool_name: null }), NOW).name).toBe("Unnamed pool");
-    expect(m.poolView(row({ pool_name: " \u202e " }), NOW).name).toBe("Unnamed pool");
+    expect(m.poolView(row({ pool_name: null }), NOW).name).toBe("Unnamed coin");
+    expect(m.poolView(row({ pool_name: " \u202e " }), NOW).name).toBe("Unnamed coin");
     expect(m.poolView(row({ dex_id: null }), NOW).dex).toBe("exchange not given");
     expect(m.poolView(row({ pool_name: "x".repeat(5000) }), NOW).name.length).toBeLessThanOrEqual(120);
   });
@@ -87,24 +87,24 @@ describe("statuses", () => {
     ["1h", "6h", "24h", "48h", "72h"].map((h) => [`chk_${h}_state`, "read"]));
 
   test("tracking while a check is not yet due", () => {
-    expect(badges({ chk_6h_state: "read" })).toEqual(["Tracking"]);
+    expect(badges({ chk_6h_state: "read" })).toEqual(["Watching"]);
   });
   test("missed check beside tracking", () => {
-    expect(badges({})).toEqual(["Tracking", "Missed check"]);
+    expect(badges({})).toEqual(["Watching", "Missed check-in"]);
   });
   test("outside main group is added from the label", () => {
     expect(badges({ group_label: "Outside main group", chk_6h_state: "read" }))
-      .toEqual(["Tracking", "Outside main group"]);
+      .toEqual(["Watching", "Shown, not counted"]);
   });
   test("all checks done carries no status word", () => {
     expect(badges(allRead)).toEqual([]);
-    expect(m.poolView(row(allRead), NOW).progress).toBe("6 of 6 checks read");
+    expect(m.poolView(row(allRead), NOW).progress).toBe("6 of 6 check-ins done");
   });
   test("progress counts the entry reading, and names the next check", () => {
     const v = m.poolView(row(), NOW);
-    expect(v.progress).toBe("2 of 6 checks read");
-    expect(v.next).toBe("next check (24h) due in about 17h");
-    expect(m.poolView(row(), Date.parse("2026-12-10T10:20:00Z")).next).toBe("24h check due now");
+    expect(v.progress).toBe("2 of 6 check-ins done");
+    expect(v.next).toBe("next check-in (24h) in about 17h");
+    expect(m.poolView(row(), Date.parse("2026-12-10T10:20:00Z")).next).toBe("24h check-in due now");
   });
 });
 
@@ -117,7 +117,7 @@ describe("check readings", () => {
   });
   test("read with a null or zero value shows read and a dash", () => {
     for (const value of [null, 0])
-      expect(check({ chk_6h_state: "read", chk_6h_l_usd: value }, "6h").text).toBe("read —");
+      expect(check({ chk_6h_state: "read", chk_6h_l_usd: value }, "6h").text).toBe("no figure");
   });
   test("missed and not yet due never show a number", () => {
     expect(check({ chk_6h_l_usd: 5 }, "6h").text).toBe("missed (request failed)");
@@ -125,7 +125,7 @@ describe("check readings", () => {
   });
   test("entry comes first", () => {
     expect(m.poolView(row(), NOW).checks.map((c: any) => c.label))
-      .toEqual(["Entry", "1h", "6h", "24h", "48h", "72h"]);
+      .toEqual(["Start", "1h", "6h", "24h", "48h", "72h"]);
   });
   test("chart has dots for real positive readings only", () => {
     expect(m.poolView(row(), NOW).dots.map((d: any) => [d.slot, d.value])).toEqual([[0, 64000], [1, 61000]]);
@@ -184,9 +184,9 @@ describe("stale banner", () => {
     expect(m.banner(status(), at("2026-12-09T17:31:00Z"))).toContain("31 minutes");
   });
   test("honest about no run, a bad read and the brake", () => {
-    expect(m.banner(null, NOW)).toContain("has not finished a scheduled run");
+    expect(m.banner(null, NOW)).toContain("first scheduled check has not finished");
     expect(m.banner(status({ last_run_at: "?" }), NOW)).toContain("Could not tell");
-    expect(m.banner(status({ brake_stopped: true }), at("2026-12-09T17:01:00Z"))).toContain("daily call limit");
+    expect(m.banner(status({ brake_stopped: true }), at("2026-12-09T17:01:00Z"))).toContain("daily limit on CoinGecko requests");
     expect(m.banner(status({ last_status: "failed" }), at("2026-12-09T17:01:00Z"))).toContain("failed");
   });
   test("after collection ends it says so", () => {
@@ -203,22 +203,22 @@ describe("result after the reveal", () => {
     expect(v.sets).toBe("100");
   });
   test("a range holding zero makes no directional claim", () => {
-    expect(m.resultView(result()).verdict).toContain("no directional claim");
+    expect(m.resultView(result()).verdict).toContain("no claim either way");
   });
   test("fewer than 100 sets is exploratory even when the range excludes zero", () => {
     const v = m.resultView(result({ matched_sets: 99, ci_low: 0.05 }));
-    expect(v.verdict).toContain("Exploratory");
-    expect(v.verdict).toContain("no directional claim");
+    expect(v.verdict).toContain("Too early to say");
+    expect(v.verdict).toContain("no claim either way");
   });
   test("100 sets and a range clear of zero allows a direction", () => {
-    expect(m.resultView(result({ ci_low: 0.01 })).verdict).toContain("more often");
-    expect(m.resultView(result({ ci_low: -0.3, ci_high: -0.01, difference: -0.1 })).verdict).toContain("less often");
+    expect(m.resultView(result({ ci_low: 0.01 })).verdict).toContain("more often than comparison coins");
+    expect(m.resultView(result({ ci_low: -0.3, ci_high: -0.01, difference: -0.1 })).verdict).toContain("less often than comparison coins");
   });
   test("missing numbers are said to be missing, never guessed", () => {
     const v = m.resultView(result({ trending_share: null, ci_low: null }));
     expect(v.trending).toBe("not computed");
     expect(v.range).toBe("not computed");
-    expect(v.verdict).toContain("no directional claim");
+    expect(v.verdict).toContain("no claim either way");
   });
   test("always one window, not replicated; citation carries the hash", () => {
     const v = m.resultView(result());
@@ -250,7 +250,7 @@ describe("static page", () => {
     expect(css).toMatch(/\.credit[^}]*font:\s*600 12px/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
-    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
+    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
     expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
     expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
     expect(html).not.toContain("data/");
@@ -285,7 +285,7 @@ describe("board top: live line, seals, case numbers", () => {
   test("live line says LIVE with the counts when the heartbeat is fresh", () => {
     const l = m.liveLine(status(), [waiting, done], NOW);
     expect(l.live).toBe(true);
-    expect(l.text).toBe("● LIVE · 1 case open · next check in 5 min");
+    expect(l.text).toBe("● LIVE · watching 1 coin · next check in 5 min");
   });
 
   test("live line drops the case count while the board is unknown", () => {
@@ -313,7 +313,22 @@ describe("board top: live line, seals, case numbers", () => {
   });
 
   test("seals carry no data", () => {
-    expect(m.SEAL_BOARD).toBe("Overall result sealed until 15 Dec 2026, 01:15 UTC");
-    expect(m.SEAL_POOL).toBe("No verdict on a single pool");
+    expect(m.SEAL_BOARD).toBe("The final answer is locked until 15 Dec 2026, 01:15 UTC");
+    expect(m.SEAL_POOL).toBe("No verdict on a single coin");
+  });
+});
+
+describe("home page example coin", () => {
+  const mk = (address: string, over: Record<string, unknown>) => ({ ...m.poolView(row({ pool_address: address, ...over }), NOW), no: 1 });
+  test("picks a counted coin with the most check-ins done, earliest on ties, and ignores the dollar amounts", () => {
+    const a = { ...mk(A, { chk_1h_state: "read", chk_1h_l_usd: "5" }), no: 2 };
+    const b = { ...mk(B, { chk_1h_state: "read", chk_1h_l_usd: "9999999" }), no: 1 };
+    expect(m.storyPick([a, b])?.address).toBe(B);
+    const richer = { ...mk(A, { chk_1h_state: "read", chk_1h_l_usd: "1", chk_6h_state: "read", chk_6h_l_usd: "1" }), no: 3 };
+    expect(m.storyPick([b, richer])?.address).toBe(A);
+  });
+  test("never picks a coin that is shown but not counted", () => {
+    const outside = mk(A, { group_label: "Outside main group", chk_1h_state: "read", chk_1h_l_usd: "5" });
+    expect(m.storyPick([outside])).toBeNull();
   });
 });

@@ -53,13 +53,13 @@ export const links = (a) => isAddress(a)
 
 export function poolView(row, now) {
   const t0 = Date.parse(row.t0);
-  const checks = [{ label: "Entry", state: "read", value: number(row.l0_usd) }];
+  const checks = [{ label: "Start", state: "read", value: number(row.l0_usd) }];
   for (const h of HOURS)
     checks.push({ label: `${h}h`, state: row[`chk_${h}h_state`], value: number(row[`chk_${h}h_l_usd`]) });
 
   for (const c of checks) {
     const shown = c.state === "read" ? money(c.value) : null;
-    c.text = c.state === "read" ? shown ?? "read —" : String(c.state);
+    c.text = c.state === "read" ? shown ?? "no figure" : String(c.state);
     c.value = shown === null ? null : c.value;
   }
 
@@ -74,14 +74,14 @@ export function poolView(row, now) {
     const left = t0 + HOURS[waiting - 1] * 3600000 - now;
     if (left > 0) {
       const mins = Math.ceil(left / 60000);
-      next = `next check (${label}) due in about ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)}h`}`;
-    } else next = `${label} check due now`;
+      next = `next check-in (${label}) in about ${mins < 60 ? `${mins} min` : `${Math.round(mins / 60)}h`}`;
+    } else next = `${label} check-in due now`;
   }
 
   const w = number(row.w);
   return {
     address: String(row.pool_address),
-    name: cleanText(row.pool_name, "Unnamed pool"),
+    name: cleanText(row.pool_name, "Unnamed coin"),
     dex: cleanText(row.dex_id, "exchange not given"),
     rank: Number.isFinite(number(row.rank_at_entry)) ? `#${number(row.rank_at_entry)}` : "—",
     entered: utc(row.t0),
@@ -90,14 +90,14 @@ export function poolView(row, now) {
     share: Number.isFinite(w) ? `${Math.round(w * 100)}%` : "—",
     outside,
     badges: [
-      waiting > 0 && "Tracking",
-      missed > 0 && "Missed check",
-      outside && "Outside main group",
+      waiting > 0 && "Watching",
+      missed > 0 && "Missed check-in",
+      outside && "Shown, not counted",
     ].filter(Boolean),
     checks,
     read,
     missed,
-    progress: `${read} of ${checks.length} checks read`,
+    progress: `${read} of ${checks.length} check-ins done`,
     next,
     dots: checks.flatMap((c, slot) => (c.value === null ? [] : [{ slot, value: c.value, text: c.text }])),
     lookalikes: Math.min(3, Math.max(0, Math.trunc(number(row.control_count)) || 0)),
@@ -137,7 +137,7 @@ export function parseRoute(hash) {
 
 // status: the heartbeat row, or null when there is no row yet.
 export function banner(status, now) {
-  if (!status) return "The watcher has not finished a scheduled run yet, so there is no update time to show.";
+  if (!status) return "Our first scheduled check has not finished yet, so there is no update time to show.";
   const last = Date.parse(status.last_run_at);
   if (Number.isNaN(last)) return "Could not tell when the data was last updated.";
   const notes = [];
@@ -146,19 +146,28 @@ export function banner(status, now) {
       ? `Collection for this study ended on 15 Dec 2026. Last update ${utc(status.last_run_at)}.`
       : `Data may be out of date: the last update was ${Math.floor((now - last) / 60000)} minutes ago (${utc(status.last_run_at)}).`);
   }
-  if (status.last_status === "failed") notes.push("The last scheduled run failed.");
-  if (status.last_status === "partial") notes.push("The last scheduled run was only partly successful.");
-  if (status.brake_stopped) notes.push("The daily call limit has stopped the watcher.");
+  if (status.last_status === "failed") notes.push("The last scheduled check failed.");
+  if (status.last_status === "partial") notes.push("The last scheduled check only partly worked.");
+  if (status.brake_stopped) notes.push("Our daily limit on CoinGecko requests has paused data collection.");
   return notes.length ? notes.join(" ") : null;
 }
 
 // ---- Board top: live line, seals, case numbers ----
 
-const SLOT_MS = 15 * 60 * 1000; // the watcher runs on :00 :15 :30 :45
-export const SEAL_BOARD = "Overall result sealed until 15 Dec 2026, 01:15 UTC";
-export const SEAL_POOL = "No verdict on a single pool";
+// The example coin on the home page. Rule, fixed in advance and blind to outcomes: a coin that counts
+// toward the answer, with the most check-ins done so far, earliest to join breaking ties. No reading is
+// compared with another reading or with another coin.
+export function storyPick(views) {
+  const pool = views.filter((v) => !v.outside && v.dots.length > 0);
+  const best = pool.reduce((a, b) => (!a || b.read > a.read || (b.read === a.read && b.no < a.no) ? b : a), null);
+  return best;
+}
 
-// A case is open while at least one of its check-ins is still not yet due.
+const SLOT_MS = 15 * 60 * 1000; // the watcher runs on :00 :15 :30 :45
+export const SEAL_BOARD = "The final answer is locked until 15 Dec 2026, 01:15 UTC";
+export const SEAL_POOL = "No verdict on a single coin";
+
+// A coin is being watched while at least one of its check-ins is still not yet due.
 export const openCases = (views) => views.filter((v) => v.checks.some((c) => c.state === "not yet due")).length;
 
 // Minutes to the next slot on the 15-minute grid, 1 to 15.
@@ -179,7 +188,7 @@ export function liveLine(status, views, now) {
   if (Number.isNaN(last)) return { live: false, text: "○ NOT LIVE · update time unknown" };
   const bad = status.last_status === "failed" || status.brake_stopped;
   if (now - last > STALE_MS || bad) return { live: false, text: `○ NOT LIVE · last update ${utc(status.last_run_at)}` };
-  const cases = views ? ` · ${openCases(views)} ${openCases(views) === 1 ? "case" : "cases"} open` : "";
+  const cases = views ? ` · watching ${openCases(views)} ${openCases(views) === 1 ? "coin" : "coins"}` : "";
   return { live: true, text: `● LIVE${cases} · next check in ${nextCheckMin(now)} min` };
 }
 
@@ -196,13 +205,13 @@ export function resultView(r) {
   const hasRange = finite(r.ci_low) && finite(r.ci_high);
   let verdict;
   if (sets === null || sets < MIN_SETS)
-    verdict = `Exploratory: fewer than ${MIN_SETS} comparable matched sets, so no directional claim.`;
+    verdict = `Too early to say: fewer than ${MIN_SETS} comparisons, so no claim either way.`;
   else if (hasRange && number(r.ci_low) > 0)
-    verdict = "In this window, trending pools lost 80%+ more often than their lookalikes.";
+    verdict = "In this window, trending coins lost most of their money (80% or more) more often than comparison coins.";
   else if (hasRange && number(r.ci_high) < 0)
-    verdict = "In this window, trending pools lost 80%+ less often than their lookalikes.";
+    verdict = "In this window, trending coins lost most of their money (80% or more) less often than comparison coins.";
   else
-    verdict = "Not distinguishable: the 95% range does not rule out zero, so no directional claim.";
+    verdict = "No clear difference: the margin of error includes zero, so no claim either way.";
 
   const view = {
     label: cleanText(r.label, "cohort not named"),

@@ -1,5 +1,7 @@
 # DESIGN: the evidence file
 
+> **10 Dec 2026:** the visual direction below (Direction A, light "Manila folder") was replaced by the dark clarity redesign. See `docs/DECISIONS.md` item 24 and `docs/design/clarity-notes.md`.
+
 Status: concept written 9 Dec 2026. Three directions follow in `docs/design/directions/`; the owner picks one, then the chosen tokens are applied to `site/`. Until then `site/` keeps the approved "ledger" look (previous version of this file: git history).
 
 ## The idea, in one sentence

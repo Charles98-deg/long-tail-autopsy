@@ -21,13 +21,13 @@ function el(tag, props = {}, ...children) {
 const p = (...c) => el("p", {}, ...c);
 const note = (...c) => el("p", { class: "meta" }, ...c);
 const h1 = (text, cls = "") => el("h1", { class: cls }, text);
-const h2 = (text) => el("h2", {}, text);
+const h2 = (text, id) => el("h2", id ? { id } : {}, text);
 const list = (tag, items) => el(tag, {}, ...items.map((i) => el("li", {}, i)));
 const ledger = (pairs) =>
   el("dl", { class: "ledger" }, ...pairs.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
 const outLink = (href, text) => el("a", { class: "tap", href, rel: "noopener noreferrer" }, text);
 const inLink = (href, text) => el("a", { class: "tap", href }, text);
-const badges = (names) => names.map((n) => el("span", { class: n === "Tracking" ? "badge" : "badge dashed" }, n));
+const badges = (names) => names.map((n) => el("span", { class: n === "Watching" ? "badge" : "badge dashed" }, n));
 
 function copyButton(label, text) {
   const button = el("button", { type: "button" }, label);
@@ -53,100 +53,172 @@ const views = () => {
   return data.board.map((r) => ({ ...m.poolView(r, Date.now()), no: numbers.get(r.pool_address) }));
 };
 
-// The one red mark per screen: a static seal. The date stays on one line.
+// The lock badge, once per screen: static text, never driven by a reading. The date stays on one line.
 function seal(text) {
   const i = text.indexOf(" until ");
-  return el("p", { class: "seal" }, ...(i < 0 ? [text] : [text.slice(0, i + 7), el("span", {}, text.slice(i + 7))]));
+  return el("p", { class: "lock" }, icon("lock"), el("span", {}, ...(i < 0 ? [text] : [text.slice(0, i + 7), el("b", {}, text.slice(i + 7))])));
 }
 
-// Check-in dots: filled = read, hollow = not yet due, crossed = missed. Words travel with them.
-const STATE_WORD = { read: "read", "missed (request failed)": "missed", "not yet due": "not yet due" };
+// ---- Drawn icons: one stroke, one weight ----
+
+const SVGNS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs, text) => {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const [k, val] of Object.entries(attrs)) node.setAttribute(k, val);
+  if (text) node.textContent = text;
+  return node;
+};
+const ICONS = {
+  watch: [["path", { d: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" }], ["circle", { cx: 12, cy: 12, r: 3 }]],
+  compare: [["path", { d: "M4 20h16M7 20V11M12 20V4M17 20v-6" }]],
+  clock: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 7v5l3 2" }]],
+  lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
+};
+function icon(name) {
+  const s = svgEl("svg", { class: "icon", viewBox: "0 0 24 24", width: 24, height: 24, "aria-hidden": "true", focusable: "false" });
+  for (const [tag, attrs] of ICONS[name]) s.append(svgEl(tag, attrs));
+  return s;
+}
+
+// Check-in dots: filled = done, hollow = not yet, crossed = missed. Words travel with them.
+const STATE_WORD = { read: "done", "missed (request failed)": "missed", "not yet due": "not yet" };
 const dotClass = (state) => (state === "read" ? "read" : state === "not yet due" ? "due" : "missed");
 const dot = (state) => el("span", { class: `dot ${dotClass(state)}` });
 const dots = (v) => el("span", { class: "dots", role: "img",
-  "aria-label": `${v.read} of ${v.checks.length} check-ins read: ${v.checks.map((c) => `${c.label.toLowerCase()} ${STATE_WORD[c.state] ?? c.state}`).join(", ")}.` },
+  "aria-label": `${v.read} of ${v.checks.length} check-ins done: ${v.checks.map((c) => `${c.label.toLowerCase()} ${STATE_WORD[c.state] ?? c.state}`).join(", ")}.` },
   ...v.checks.map((c) => dot(c.state)));
 
-// ---- Board ----
+// ---- Words we explain, in one place ----
+
+const GLOSSARY = [
+  ["Coin", "Here, a token that trades on Solana, a crypto network. Each coin trades in a “pool”: a pot of money on an exchange."],
+  ["Money inside", "The dollar value in that pot, as CoinGecko reports it. When it shrinks, the coin gets harder to sell."],
+  ["Trending list", "CoinGecko’s list of coins that people are suddenly looking at. We use its top 40."],
+  ["Comparison coin", "A similar coin (same exchange, age and size) that was not on the trending list. It is our fair comparison."],
+  ["Check-in", "One moment when we look at a coin’s money: at the start, then after 1, 6, 24, 48 and 72 hours."],
+  ["Counted", "Coins whose pool was created after we started watching and that hold most of the coin’s money in this pot. The others are shown, not counted."],
+];
+function glossary() {
+  return el("details", { class: "explain" }, el("summary", {}, "What do these words mean?"),
+    el("dl", {}, ...GLOSSARY.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
+}
+
+// ---- Board (home) ----
+
+const dateLabel = (v) => `${v.dex} · ${v.rank} on the trending list · ${v.outside ? "Shown, not counted" : "Counted"}`;
 
 function caseRow(v) {
-  const lookalikes = `${v.lookalikes} ${v.lookalikes === 1 ? "lookalike" : "lookalikes"}`;
+  const comparison = `${v.lookalikes} comparison ${v.lookalikes === 1 ? "coin" : "coins"}`;
   return el("li", {}, el("a", { class: "case", href: `#pool/${v.address}` },
     el("span", { class: "case-head" },
-      el("span", { class: "no" }, `No. ${v.no}`),
       el("span", { class: "name", title: v.name }, v.name),
       el("span", { class: "liq" }, v.entry)),
-    el("span", { class: "sub" }, `${v.dex} · ${v.rank} · ${v.outside ? "Outside main group" : "Main group"}`),
-    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} read · ${lookalikes}`))));
+    el("span", { class: "sub" }, dateLabel(v)),
+    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} check-ins done · ${comparison}`))));
 }
 
 function sourceLinks(address) {
   const l = m.links(address);
-  return l && el("div", {}, p(outLink(l.gecko, "View on GeckoTerminal ↗")), p(outLink(l.solscan, "View on Solscan ↗")));
+  return l && el("div", {}, p(outLink(l.gecko, "See the live chart on GeckoTerminal ↗")), p(outLink(l.solscan, "Check it on Solscan, the public Solana record ↗")));
 }
 
 const notInStudy = (address) => [
-  el("div", { class: "badges" }, ...badges(["Not in study"])),
-  p("We have no record of this address among the trending pools we follow. That says nothing about the pool itself."),
+  el("div", { class: "badges" }, ...badges(["Not tracked"])),
+  p("We have no record of this address among the coins we follow. That says nothing about the coin itself."),
   el("p", { class: "address" }, address),
   sourceLinks(address),
 ].filter(Boolean);
 
+const STEPS = [
+  ["watch", "Watch the trending list", "Every 15 minutes we check CoinGecko’s list of Solana coins that are suddenly popular."],
+  ["compare", "Find similar coins that did not trend", "For each popular coin we pick up to three like it, as a fair comparison."],
+  ["clock", "Check the money again", "We look at how much money is inside each coin after 1, 6, 24, 48 and 72 hours."],
+];
+const howItWorks = () => [
+  h2("How it works"),
+  el("ol", { class: "steps" }, ...STEPS.map(([name, title, body]) =>
+    el("li", {}, el("span", { class: "step-icon" }, icon(name)), el("span", {}, el("strong", {}, title), body)))),
+];
+
+const readingsGrid = (v) => el("dl", { class: "readings" }, ...v.checks.map((c) =>
+  el("div", {}, el("dt", {}, c.label), el("dd", { class: c.state === "read" ? "" : "dim" }, c.state === "read" ? c.text : (STATE_WORD[c.state] ?? c.state)))));
+
+function story(all) {
+  const v = m.storyPick(all);
+  if (!v) return null;
+  return el("section", { class: "story" },
+    h2("Why it matters"),
+    p("When the money inside a coin shrinks, people holding it find it harder to sell. Here is one real coin we are watching:"),
+    el("p", { class: "story-name" }, v.name),
+    chart(v),
+    readingsGrid(v),
+    note("Dollar readings only, as CoinGecko reports them. This coin was picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it. The final answer stays locked until 15 Dec."),
+    p(inLink(`#pool/${v.address}`, "Open this coin →")));
+}
+
+function ctaButton() {
+  const b = el("button", { type: "button", class: "cta" }, "See all coins we’re tracking");
+  b.addEventListener("click", () => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("coins")?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  });
+  return b;
+}
+
 function boardView() {
-  const head = [h1("Do trending pools lose their money more often than lookalikes?")];
-  if (!data.result?.length) head.push(seal(m.SEAL_BOARD));
-  const about = [
-    p("We follow young pools that enter CoinGecko’s trending list for 72 hours, next to up to three lookalike pools that were not on it."),
-    p(inLink("#finding", "The answer is counted once, on 15 Dec →")),
+  const hero = [
+    h1("When a Solana coin goes viral, does its money disappear?"),
+    p("We follow every young Solana coin that gets popular on CoinGecko and check how much money is still inside it for three days. The answer is counted once, on 15 Dec."),
   ];
-  if (data.board === undefined) return [...head, p("Loading pools."), ...about];
-  if (data.board === null) return [...head, ...failed("the pool list"), ...about];
+  if (!data.result?.length) hero.push(seal(m.SEAL_BOARD));
+  // The same button sits here so the first screen shows what to tap, and again after the example coin.
+  if (data.board?.length) hero.push(el("div", { class: "cta-wrap hero-cta" }, ctaButton()));
+  hero.push(el("p", { class: "trust" }, inLink("#method", "How we measure it →")));
+  const head = [el("section", { class: "hero" }, ...hero)];
+  if (data.board === undefined) return [...head, ...howItWorks(), p("Loading coins.")];
+  if (data.board === null) return [...head, ...howItWorks(), ...failed("the coin list")];
   const all = views();
   if (!all.length) {
-    return [...head, p(`No pool is in the study yet. Collection started ${m.utc(m.COLLECTION_START)}; a pool appears here after it enters the trending list and its first reading succeeds.`), ...about];
+    return [...head, ...howItWorks(), p(`No coin is being followed yet. We started watching on ${m.utc(m.COLLECTION_START)}; a coin appears here after it joins the trending list and its first reading works.`)];
   }
-  const input = el("input", { id: "find", type: "search", placeholder: "Find a pool", "aria-label": "Find a pool we follow, by name or address", autocomplete: "off", spellcheck: "false" });
+  const input = el("input", { id: "find", type: "search", placeholder: "Search by coin name or address", "aria-label": "Search the coins we follow, by name or address", autocomplete: "off", spellcheck: "false" });
   input.value = query;
   const results = el("div", { "aria-live": "polite" });
   const draw = () => {
     const found = m.search(all, query);
     if (found.notInStudy) results.replaceChildren(...notInStudy(found.notInStudy));
-    else if (!found.rows.length) results.replaceChildren(p("No followed pool matches. Paste the full pool address to check whether it is in the study."));
+    else if (!found.rows.length) results.replaceChildren(p("No coin we follow matches. Paste the full pool address to check whether we follow it."));
     else results.replaceChildren(
       el("p", { class: "legend" },
-        dot("read"), " read  ", dot("not yet due"), " not yet due  ", dot("missed (request failed)"), " missed. ",
-        `${found.rows.length} followed, newest first. Dots: entry, 1h, 6h, 24h, 48h, 72h. Dollar figure: liquidity at entry.`),
+        dot("read"), " done  ", dot("not yet due"), " not yet  ", dot("missed (request failed)"), " missed. ",
+        `${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"}, newest first. Dots: start, 1h, 6h, 24h, 48h, 72h. Dollar figure: money inside the coin when it joined the list.`),
       el("ul", { class: "cases" }, ...found.rows.map(caseRow)));
   };
   input.addEventListener("input", () => { query = input.value; draw(); });
   draw();
-  return [...head, el("div", { class: "find" }, h2("Cases"), input), results, ...about];
+  return [...head, ...howItWorks(), story(all), el("div", { class: "cta-wrap" }, ctaButton()),
+    h2("Coins we’re tracking", "coins"), el("div", { class: "find" }, input), results, glossary()].filter(Boolean);
 }
 
 // ---- Pool ----
 
 // Dots on a dollar scale starting at $0. No threshold line, no percentages.
 function chart(v) {
-  const svg = (tag, attrs, text) => {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [k, val] of Object.entries(attrs)) node.setAttribute(k, val);
-    if (text) node.textContent = text;
-    return node;
-  };
+  const svg = svgEl;
   const top = v.dots.reduce((a, b) => (b.value > a.value ? b : a));
   const x = (slot) => 24 + slot * 54;
   const root = svg("svg", { class: "chart", viewBox: "0 0 320 170", role: "img",
-    "aria-label": `Chart of readings in dollars: ${v.dots.map((d) => `${v.checks[d.slot].label} ${d.text}`).join(", ")}.` });
+    "aria-label": `Money inside the coin at each check-in, in dollars: ${v.dots.map((d) => `${v.checks[d.slot].label} ${d.text}`).join(", ")}.` });
   root.append(svg("line", { x1: 0, x2: 320, y1: 140, y2: 140 }),
-    svg("text", { x: 0, y: 12 }, `top of scale ${top.text}`),
+    svg("text", { x: 0, y: 12 }, `top of the scale: ${top.text}`),
     svg("text", { x: 0, y: 136 }, "$0"));
   for (const d of v.dots) root.append(svg("circle", { cx: x(d.slot), cy: 140 - (d.value / top.value) * 110, r: 5 }));
-  v.checks.forEach((c, i) => root.append(svg("text", { x: x(i), y: 160, "text-anchor": "middle" }, c.label === "Entry" ? "entry" : c.label)));
+  v.checks.forEach((c, i) => root.append(svg("text", { x: x(i), y: 160, "text-anchor": "middle" }, c.label === "Start" ? "start" : c.label)));
   return root;
 }
 
 function shareButton() {
-  const button = el("button", { type: "button" }, "Share this pool");
+  const button = el("button", { type: "button" }, "Share this coin");
   button.addEventListener("click", async () => {
     try {
       if (navigator.share) await navigator.share({ title: "Trending Autopsy", url: location.href });
@@ -162,41 +234,42 @@ function shareButton() {
 }
 
 function poolView(address) {
-  const back = p(inLink("#board", "← Board"));
+  const back = p(inLink("#board", "← All coins"));
   if (!address) return [back, h1("Not a pool address"), p("The link does not contain a Solana pool address.")];
-  if (data.board === undefined) return [back, h1("Pool"), p("Loading.")];
-  if (data.board === null) return [back, h1("Pool"), ...failed("the pool list")];
+  if (data.board === undefined) return [back, h1("Coin"), p("Loading.")];
+  if (data.board === null) return [back, h1("Coin"), ...failed("the coin list")];
   const v = views().find((x) => x.address === address);
-  if (!v) return [back, h1("Not in study"), ...notInStudy(address)];
+  if (!v) return [back, h1("Not tracked"), ...notInStudy(address)];
   return [
     back,
-    el("div", { class: "badges" }, el("span", { class: "no" }, `No. ${v.no}`), ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
+    el("div", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
     h1(v.name, "pool-name"),
     seal(m.SEAL_POOL),
     el("p", { class: "address" }, v.address),
     copyButton("Copy address", v.address),
-    p(`This pool entered CoinGecko’s trending list when it was ${v.age} old. We read how much money is in it at 1h, 6h, 24h, 48h and 72h after that.`),
-    h2("Money in the pool"),
+    p(`This coin joined CoinGecko’s trending list when it was ${v.age} old. We look at how much money is inside it at the start, then 1, 6, 24, 48 and 72 hours later.`),
+    h2("Money inside this coin"),
     v.dots.length ? chart(v) : p("No dollar reading to draw."),
-    note("Dots are real readings only. No line is drawn between checks."),
+    note("Dots are real readings only. No line is drawn between check-ins."),
     h2("Check-ins"),
     el("dl", { class: "ledger" }, ...v.checks.map((c) => el("div", {}, el("dt", {}, dot(c.state), c.label), el("dd", {}, c.text)))),
-    h2("Lookalikes that did not trend"),
+    h2("Comparison coins that did not trend"),
     p(v.lookalikes
-      ? `Lookalikes picked for this pool: ${v.lookalikes} (up to three). Their names and readings are published after the 15 Dec scoring.`
-      : "No lookalikes are recorded for this pool."),
-    h2("At entry"),
+      ? `Comparison coins picked for this one: ${v.lookalikes} (up to three). Their names and readings are published after the final count on 15 Dec.`
+      : "No comparison coins are recorded for this coin."),
+    h2("When it joined the list"),
     ledger([
-      ["Entered", v.entered],
-      ["Exchange", v.dex],
-      ["Rank on the list", v.rank],
-      ["Age", v.age],
-      ["Liquidity", v.entry],
-      ["Share of the token’s liquidity", v.share],
-      ["Group", v.outside ? "Outside main group" : "Main group"],
+      ["Joined", v.entered],
+      ["Traded on", v.dex],
+      ["Place on the trending list", v.rank],
+      ["Age then", v.age],
+      ["Money inside then", v.entry],
+      ["This pool’s share of the coin’s money", v.share],
+      ["Counted toward the answer", v.outside ? "No, shown only" : "Yes"],
     ]),
     sourceLinks(v.address),
     shareButton(),
+    glossary(),
   ];
 }
 
@@ -204,65 +277,66 @@ function poolView(address) {
 
 function counts() {
   if (data.board === undefined) return p("Loading counts.");
-  if (data.board === null) return p("Could not read the pool list, so no counts are shown.");
-  if (!data.board.length) return p("No pool is in the study yet.");
+  if (data.board === null) return p("Could not read the coin list, so no counts are shown.");
+  if (!data.board.length) return p("No coin is being followed yet.");
   const c = m.followCounts(views());
   return el("div", {},
     ledger([
-      ["Trending pools followed", String(c.pools)],
-      ["of them outside main group", String(c.outside)],
-      ["Lookalikes picked", String(c.lookalikes)],
-      ["Check-ins read, trending pools", String(c.read)],
-      ["Check-ins missed, trending pools", String(c.missed)],
+      ["Coins we follow", String(c.pools)],
+      ["of them shown, not counted", String(c.outside)],
+      ["Comparison coins picked", String(c.lookalikes)],
+      ["Check-ins done (trending coins)", String(c.read)],
+      ["Check-ins missed (trending coins)", String(c.missed)],
     ]),
-    note("Counts only. A check-in includes the reading at entry."));
+    note("Counts only. The start reading counts as a check-in."));
 }
 
 function beforeResult() {
   return [
-    h1("When a young Solana pool starts trending on CoinGecko, is it more likely to lose its money?"),
+    h1("When a young Solana coin starts trending, is it more likely to lose its money?"),
     seal(m.SEAL_BOARD),
     ...(data.result === null
-      ? failed("whether the result is out")
-      : [p("The answer is due on 15 Dec 2026. If the scoring run fails, it will be stated as pending.")]),
-    h2("Being followed"),
+      ? failed("whether the answer is out")
+      : [p("The answer is due on 15 Dec 2026. If the final count fails, we will say it is still pending.")]),
+    h2("What we are following"),
     counts(),
     h2("Why there is no running score"),
-    p("A score that moves every hour tempts people to stop the moment it looks good. The rules were fixed before any data came in, and the answer is counted once."),
-    p(inLink("#method", "Read the method in plain English →")),
+    p("A score that moves every hour tempts people to stop the moment it looks good. We fixed the rules before any data came in, and the answer is counted once."),
+    p(inLink("#method", "Read how we measure it →")),
     h2("Timeline (UTC)"),
     ledger([
-      ["8 Dec 19:30", "watcher switched on"],
-      ["11 Dec 23:59", "last time a pool can enter"],
-      ["14 Dec 23:59", "last 72-hour checks due"],
-      ["15 Dec", "scored once, 01:15–06:00"],
+      ["8 Dec 19:30", "we started watching"],
+      ["11 Dec 23:59", "last day a coin can join"],
+      ["14 Dec 23:59", "last 72-hour check-ins"],
+      ["15 Dec", "one-time final count, 01:15–06:00"],
     ]),
+    glossary(),
   ];
 }
 
 function afterResult(row) {
   const r = m.resultView(row);
   return [
-    h1("Did young pools lose their money more often after trending?"),
-    note(`Scored ${r.scored} · ${r.label}`),
+    h1("Did young coins lose their money more often after trending?"),
+    note(`Counted ${r.scored} · ${r.label}`),
     p(el("strong", {}, r.verdict)),
-    h2("Share that lost 80% or more within 72 hours"),
-    p("Trending pools"),
+    h2("Share that lost most of their money (80% or more) within 72 hours"),
+    p("Trending coins"),
     el("p", { class: "big" }, r.trending),
-    p("Lookalikes that did not trend"),
+    p("Comparison coins that did not trend"),
     el("p", { class: "big" }, r.control),
     ledger([
       ["Difference", r.difference],
-      ["95% range", r.range],
-      ["Matched sets", r.sets],
+      ["Margin of error (95%)", r.range],
+      ["Comparisons made", r.sets],
     ]),
     h2("What this does and does not say"),
     list("ul", [
-      "It covers pools up to 48 hours old, created after collection started, holding at least 80% of their token’s liquidity, that entered the top 40 by 11 Dec 2026.",
-      "“Lost 80% or more” means the pool and the token’s total liquidity both fell that far at the same check. It does not tell a rug pull from a price crash.",
-      "Each trending pool counts once; its lookalikes share one pool’s weight between them.",
-      "One window, not replicated. It shows what happened, not why.",
-      "The share of pools with unknown results is not shown on this page.",
+      "It covers coins up to 48 hours old when they joined, whose pool was created after we started watching, that held at least 80% of the coin’s money in this pool, and that entered the top 40 by 11 Dec 2026.",
+      "“Lost most of its money” means the pool and the coin’s total money across all its pools both fell that far at the same check-in. It does not tell a scam from a price crash.",
+      "Each trending coin counts once; its comparison coins share one coin’s weight between them.",
+      "One short window, not repeated. It shows what happened, not why.",
+      "The share of coins with unknown results is not shown on this page.",
     ]),
     h2("Cite this"),
     el("p", { class: "cite" }, r.citation),
@@ -270,12 +344,13 @@ function afterResult(row) {
     h2("Download"),
     el("a", { class: "button", download: "trending-autopsy-summary.csv", href: `data:text/csv;charset=utf-8,${encodeURIComponent(r.csv)}` }, "Summary (CSV)"),
     note("Our summary numbers only. CoinGecko’s raw data is not shared."),
-    p(inLink("#method", "Method →")),
+    p(inLink("#method", "How we measure it →")),
+    glossary(),
   ];
 }
 
 function findingView() {
-  if (data.result === undefined) return [h1("Finding"), p("Loading.")];
+  if (data.result === undefined) return [h1("Answer"), p("Loading.")];
   return data.result?.length ? afterResult(data.result[0]) : beforeResult();
 }
 
@@ -286,47 +361,48 @@ function methodView() {
   const status = (name, meaning) => el("div", {}, el("div", { class: "badges" }, ...badges([name])), p(meaning));
   return [
     h1("How we measure it, in five steps"),
-    p("The rules were written down before any data came in, so the answer cannot be bent to fit a story."),
+    p("We wrote the rules down before any data came in, so the answer cannot be bent to fit a story."),
     list("ol", [
-      step("Watch the list", "Every 15 minutes we read CoinGecko’s Solana trending lists. A pool enters when it is first seen in the top 40 of the 24-hour list."),
-      step("Pick the young ones", `The pool must be up to 48 hours old, with usable liquidity readings. Pools whose base token is SOL, a stablecoin or a liquid staking token are left out, as are launch pools that have not finished their bonding curve. The main group is pools created after collection started (${m.utc(m.COLLECTION_START)}) that hold at least 80% of their token’s liquidity.`),
-      step("Find lookalikes", "At that moment we draw up to three pools on the same exchange, in the same age and liquidity band, that have not been seen on the trending lists. The draw is fixed by a hash, not picked by hand."),
-      step("Check back five times", "We read every followed pool and lookalike at 1h, 6h, 24h, 48h and 72h after entry."),
-      step("Count once", "A pool counts as having lost its money if, at the same check, both the pool’s liquidity and the token’s total across all its pools are at 20% or less of the entry reading. This is counted in one run on 15 Dec."),
+      step("Watch the list", "Every 15 minutes we read CoinGecko’s Solana trending lists. A coin joins when it is first seen in the top 40 of the 24-hour list."),
+      step("Pick the young ones", `The coin must be up to 48 hours old, with usable readings. Coins paired with SOL, a stablecoin or a staked coin are left out, as are brand-new launches that have not finished their first sale phase. The counted group is coins whose pool was created after we started watching (${m.utc(m.COLLECTION_START)}) and that hold at least 80% of the coin’s money in this pool.`),
+      step("Find comparison coins", "At that moment we pick up to three coins on the same exchange, in the same age and size band, that have not been on the trending lists. A fixed formula makes the pick, not a person."),
+      step("Check back five times", "We look at every followed coin and comparison coin 1, 6, 24, 48 and 72 hours after the start."),
+      step("Count once", "A coin counts as having lost most of its money if, at the same check-in, both the pool’s money and the coin’s total across all its pools are at 20% or less of the starting reading. This is counted in one run on 15 Dec."),
     ]),
-    p("A directional claim needs at least 100 comparable matched sets and a 95% range that excludes zero. Otherwise the result is labelled exploratory or not distinguishable."),
-    h2("Until the scoring run"),
-    p("No pool is given a result and no comparison is computed. You see raw dollar readings for trending pools, and only the number of lookalikes. A reader can still work out one pool’s own change from its readings."),
-    h2("Statuses"),
-    status("Tracking", "At least one check is not yet due."),
-    status("Missed check", "A check’s request did not succeed within 60 minutes of its due time. It is never taken later."),
-    status("Outside main group", "Followed and shown, but not in the main count: created before collection started, or holding less than 80% of its token’s liquidity at entry."),
-    status("Not in study", "A searched address that has no record here."),
-    p("A check shown as “read —” was answered, but with no usable value."),
+    p("A claim either way needs at least 100 comparisons and a margin of error that excludes zero. Otherwise the result is labelled “too early to say” or “no clear difference”."),
+    h2("Until the final count"),
+    p("No coin is given a result and no comparison is computed. You see raw dollar readings for trending coins, and only the number of comparison coins. A reader can still work out one coin’s own change from its readings."),
+    h2("What the labels mean"),
+    status("Watching", "At least one check-in is not yet due."),
+    status("Missed check-in", "A check-in request did not work within 60 minutes of its due time. It is never taken later."),
+    status("Shown, not counted", "Followed and shown, but not in the main count: its pool was created before we started watching, or it held less than 80% of the coin’s money in this pool at the start."),
+    status("Not tracked", "A searched address that we have no record of."),
+    p("A check-in with “no figure” was answered, but with no usable dollar value."),
     h2("Honest limits"),
     list("ul", [
-      "Not causal. The trending list mixes attention with CoinGecko’s own screening, and matching cannot remove that.",
-      "Liquidity in dollars falls when the price falls, even if nobody removes anything.",
-      "How CoinGecko computes pool liquidity on PumpSwap and Meteora DAMM v2 is unverified.",
-      "One window of a few days, with no replication and no check of how the groups moved before entry.",
-      "A short window means fewer pools; there may be too few for any claim.",
+      "Not proof of cause. The trending list mixes real attention with CoinGecko’s own screening, and matching cannot remove that.",
+      "A coin’s money in dollars falls when its price falls, even if nobody takes anything out.",
+      "How CoinGecko works out pool money on PumpSwap and Meteora DAMM v2 is unverified.",
+      "One window of a few days, not repeated, and no check of how the groups moved before they joined.",
+      "A short window means fewer coins; there may be too few for any claim.",
     ]),
     h2("Record (UTC)"),
     ledger([
       ["Rules first committed", "1 Dec 2026 · 4fcfcb2"],
-      ["Analysis freeze", "8 Dec 17:11 · c1b5109"],
-      ["Collection start", "8 Dec 19:30:01"],
+      ["Rules locked", "8 Dec 17:11 · c1b5109"],
+      ["We started watching", "8 Dec 19:30:01"],
       ["Collector code", "7f2d773"],
     ]),
-    note("One bug fix to the collector came after the freeze and before collection started; it changed no threshold, cohort or definition."),
+    note("One bug fix to the collector came after the rules were locked and before we started watching; it changed no threshold, group or definition."),
     p(outLink(`${REPO}/blob/main/docs/METHODOLOGY.md`, "Full method and change log ↗")),
-    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Amendment of 7 Dec, which wins where they differ ↗")),
+    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Rule change of 7 Dec, which wins where they differ ↗")),
+    glossary(),
   ];
 }
 
 // ---- Shell ----
 
-const TITLES = { board: "Board", pool: "Pool", finding: "Finding", method: "Method" };
+const TITLES = { board: "Coins", pool: "Coin", finding: "Answer", method: "How it works" };
 
 function render() {
   const route = m.parseRoute(location.hash);
@@ -344,11 +420,11 @@ function header() {
   const stamp = row ? `Last updated ${m.utc(row.last_run_at)}` : "";
   if ($("stamp").textContent !== stamp) $("stamp").textContent = stamp;
   let line = { live: false, text: "" };
-  if (data.status === null) line = { live: false, text: "○ NOT LIVE · could not check the watcher" };
+  if (data.status === null) line = { live: false, text: "○ NOT LIVE · could not check the collector" };
   else if (data.status) line = m.liveLine(row ?? null, Array.isArray(data.board) ? views() : null, Date.now());
   // The round mark is colour-coded but the words LIVE / NOT LIVE and its fill carry the meaning.
   if ($("live").textContent !== line.text) {
-    $("live").replaceChildren(...(line.text ? [el("span", { class: "mark", "aria-hidden": "true" }, line.text.slice(0, 1)), line.text.slice(1)] : []));
+    $("live").replaceChildren(...(line.text ? [el("span", { class: "mark", "aria-hidden": "true" }), line.text.slice(2)] : []));
   }
   $("live").classList.toggle("off", !line.live);
   let text = "";
