@@ -8,5 +8,5 @@ You asked me to use `docs/design/home-copy.md`, but it did not exist, so this is
 - **Locked badge:** The final answer is locked until 15 Dec 2026, 01:15 UTC
 - **Method link:** How we measure it →
 - **Steps:** Watch the trending list · Find similar coins that did not trend · Check the money again
-- **Why it matters:** When the money inside a coin shrinks, people holding it find it harder to sell. Here is one real coin we are watching:
+- **What we record for each coin (was "Why it matters"):** One coin is not the answer: the study compares many coins with similar ones that did not trend. When the money inside a coin shrinks, people holding it find it harder to sell. Here is one real coin we are watching:
 - **Button:** See all coins we're tracking

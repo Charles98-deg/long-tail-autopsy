@@ -147,12 +147,12 @@ function story(all) {
   const v = m.storyPick(all);
   if (!v) return null;
   return el("section", { class: "story" },
-    h2("Why it matters"),
-    p("When the money inside a coin shrinks, people holding it find it harder to sell. Here is one real coin we are watching:"),
+    h2("What we record for each coin"),
+    p("One coin is not the answer: the study compares many coins with similar ones that did not trend. When the money inside a coin shrinks, people holding it find it harder to sell. Here is one real coin we are watching:"),
     el("p", { class: "story-name" }, v.name),
     chart(v),
     readingsGrid(v),
-    note("One coin is not the answer: the study compares many coins with similar ones that did not trend. This coin was picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it. Dollar readings only, as CoinGecko reports them. The final answer stays locked until 15 Dec."),
+    note("This coin was picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it. Dollar readings only, as CoinGecko reports them. The final answer stays locked until 15 Dec."),
     p(inLink(`#pool/${v.address}`, "Open this coin →")));
 }
 
@@ -237,7 +237,7 @@ function shareButton() {
 
 function poolView(address) {
   const back = p(inLink("#board", "← All coins"));
-  if (!address) return [back, h1("Not a pool address"), p("The link does not contain a Solana pool address.")];
+  if (!address) return [back, h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
   if (data.board === undefined) return [back, h1("Coin"), p("Loading.")];
   if (data.board === null) return [back, h1("Coin"), ...failed("the coin list")];
   const v = views().find((x) => x.address === address);
