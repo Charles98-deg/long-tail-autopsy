@@ -166,12 +166,16 @@ describe("search and routes", () => {
     expect(m.search(views, "nothing").notInStudy).toBeNull();
   });
   test("routes", () => {
-    expect(m.parseRoute("")).toEqual({ view: "board" });
+    expect(m.parseRoute("")).toEqual({ view: "home" });
+    expect(m.parseRoute("#home")).toEqual({ view: "home" });
+    expect(m.parseRoute("#tracker")).toEqual({ view: "board" });
+    expect(m.parseRoute("#board")).toEqual({ view: "board" });
+    expect(m.parseRoute("#answer")).toEqual({ view: "finding" });
     expect(m.parseRoute("#finding")).toEqual({ view: "finding" });
     expect(m.parseRoute("#method")).toEqual({ view: "method" });
     expect(m.parseRoute(`#pool/${A}`)).toEqual({ view: "pool", address: A });
     expect(m.parseRoute("#pool/<script>")).toEqual({ view: "pool", address: null });
-    expect(m.parseRoute("#whatever")).toEqual({ view: "board" });
+    expect(m.parseRoute("#whatever")).toEqual({ view: "home" });
   });
 });
 
@@ -245,9 +249,10 @@ describe("static page", () => {
     expect(footer).toContain("Not trading advice");
     expect(css).toMatch(/\.powered[^}]*font-size:\s*14px/);
   });
-  test("exact attribution text sits in the header of every page, as a link, 10px or larger", () => {
-    expect(html).toMatch(/<a class="credit" href="https:\/\/www\.coingecko\.com\/[^"]*"[^>]*>Powered by CoinGecko<\/a>/);
-    expect(css).toMatch(/\.credit[^}]*font:\s*600 12px/);
+  test("exact attribution text sits in the footer of every page, as a link, 14px", () => {
+    const footer = html.match(/<footer[\s\S]*<\/footer>/)?.[0] ?? "";
+    expect(footer).toMatch(/<a class="credit" href="https:\/\/www\.coingecko\.com\/[^"]*"[^>]*>Powered by CoinGecko<\/a>/);
+    expect(css).toMatch(/\.credit[^}]*font-size:\s*14px/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
     expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
@@ -330,5 +335,21 @@ describe("home page example coin", () => {
   test("never picks a coin that is shown but not counted", () => {
     const outside = mk(A, { group_label: "Outside main group", chk_1h_state: "read", chk_1h_l_usd: "5" });
     expect(m.storyPick([outside])).toBeNull();
+  });
+});
+
+describe("landing page helpers", () => {
+  test("countdown counts down to the answer, then says done", () => {
+    expect(m.countdown(Date.parse("2026-12-10T15:00:00Z"))).toEqual({ done: false, days: 4, hours: 10, minutes: 15, seconds: 0 });
+    expect(m.countdown(Date.parse("2026-12-15T01:15:00Z")).done).toBe(true);
+    expect(m.countdown(Date.parse("2027-01-01T00:00:00Z")).done).toBe(true);
+  });
+  test("journey sentence is two dollar readings and nothing computed", () => {
+    const v = m.poolView(row({ chk_1h_state: "read", chk_1h_l_usd: 2229, chk_6h_state: "not yet due" }), NOW);
+    expect(m.journey(v)).toBe("Started with $61,000. At 1h: $2,229.".replace("$61,000", v.entry));
+    expect(m.journey(v)).not.toMatch(/%|lost|fell|dropped|down|up/i);
+    const fresh = m.poolView(row({ chk_1h_state: "not yet due", chk_6h_state: "not yet due", chk_24h_state: "not yet due", chk_48h_state: "not yet due", chk_72h_state: "not yet due" }), NOW);
+    expect(m.journey(fresh)).toContain("No check-in after the start has a figure yet");
+    expect(m.latestRead(fresh)).toBeNull();
   });
 });

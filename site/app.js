@@ -103,23 +103,43 @@ function glossary() {
     el("dl", {}, ...GLOSSARY.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v)))));
 }
 
-// ---- Board (home) ----
+// ---- Shared pieces ----
 
-const dateLabel = (v) => `${v.dex} · ${v.rank} on the trending list · ${v.outside ? "Shown, not counted" : "Counted"}`;
+const EXCHANGES = { pumpswap: "PumpSwap", "meteora-damm-v2": "Meteora DAMM v2", raydium: "Raydium", orca: "Orca", "raydium-clmm": "Raydium CLMM" };
+const exchange = (id) => EXCHANGES[id] ?? (id ? id.charAt(0).toUpperCase() + id.slice(1) : id);
+const grad = (text) => el("span", { class: "grad" }, text);
+const btn = (href, text, kind = "primary") => el("a", { class: `btn ${kind}`, href }, text);
+
+// One bar per check-in, dollars only, nothing joins them. Bars start at $0 and share one scale.
+function bars(v) {
+  const top = Math.max(...v.dots.map((d) => d.value), 0);
+  return el("ul", { class: "bars" }, ...v.checks.map((c) => {
+    const pct = c.value !== null && top > 0 ? Math.max(1.5, (c.value / top) * 100) : 0;
+    const bar = svgEl("svg", { class: "hbar", viewBox: "0 0 100 10", preserveAspectRatio: "none", "aria-hidden": "true", focusable: "false" });
+    bar.append(svgEl("rect", { class: "track", x: 0, y: 0, width: 100, height: 10, rx: 2 }));
+    if (pct) bar.append(svgEl("rect", { class: "fill", x: 0, y: 0, width: pct.toFixed(1), height: 10, rx: 2 }));
+    const known = c.value !== null;
+    return el("li", {}, el("span", { class: "bl" }, dot(c.state), c.label), bar, el("span", { class: known ? "bv" : "bv none" }, known ? c.text : (STATE_WORD[c.state] ?? c.text)));
+  }));
+}
 
 function caseRow(v) {
+  const last = m.latestRead(v);
   const comparison = `${v.lookalikes} comparison ${v.lookalikes === 1 ? "coin" : "coins"}`;
-  return el("li", {}, el("a", { class: "case", href: `#pool/${v.address}` },
+  return el("li", {}, el("a", { class: "coin-card", href: `#pool/${v.address}` },
     el("span", { class: "case-head" },
       el("span", { class: "name", title: v.name }, v.name),
-      el("span", { class: "liq" }, v.entry)),
-    el("span", { class: "sub" }, dateLabel(v)),
-    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} check-ins done · ${comparison}`))));
+      el("span", { class: v.outside ? "badge dashed" : "badge" }, v.outside ? "Shown, not counted" : "Counted")),
+    el("span", { class: "sub" }, `${v.rank} on the trending list · ${exchange(v.dex)}`),
+    el("span", { class: "pair" },
+      el("span", {}, el("small", {}, "At start"), el("b", {}, v.entry)),
+      el("span", {}, el("small", {}, last ? `Latest (${v.checks[last.slot].label})` : "Latest"), el("b", { class: last ? "" : "none" }, last ? last.text : "not yet"))),
+    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} check-ins · ${comparison}`))));
 }
 
 function sourceLinks(address) {
   const l = m.links(address);
-  return l && el("div", {}, p(outLink(l.gecko, "See the live chart on GeckoTerminal ↗")), p(outLink(l.solscan, "Check it on Solscan, the public Solana record ↗")));
+  return l && el("div", { class: "links" }, outLink(l.gecko, "See the live chart on GeckoTerminal ↗"), outLink(l.solscan, "Check it on Solscan, the public Solana record ↗"));
 }
 
 const notInStudy = (address) => [
@@ -129,105 +149,125 @@ const notInStudy = (address) => [
   sourceLinks(address),
 ].filter(Boolean);
 
-const STEPS = [
-  ["watch", "Watch the trending list", "Every 15 minutes we check CoinGecko’s list of Solana coins that are suddenly popular."],
-  ["compare", "Find similar coins that did not trend", "For each popular coin we pick up to three like it, as a fair comparison."],
-  ["clock", "Check the money again", "We look at how much money is inside each coin after 1, 6, 24, 48 and 72 hours."],
-];
-const howItWorks = () => [
-  h2("How it works"),
-  el("ol", { class: "steps" }, ...STEPS.map(([name, title, body]) =>
-    el("li", {}, el("span", { class: "step-icon" }, icon(name)), el("span", {}, el("strong", {}, title), body)))),
-];
-
-const readingsGrid = (v) => el("dl", { class: "readings" }, ...v.checks.map((c) =>
-  el("div", {}, el("dt", {}, c.label), el("dd", { class: c.state === "read" ? "" : "dim" }, c.state === "read" ? c.text : (STATE_WORD[c.state] ?? c.state)))));
-
-function story(all) {
-  const v = m.storyPick(all);
-  if (!v) return null;
-  return el("section", { class: "story" },
-    h2("What we record for each coin"),
-    p("One coin is not the answer: the study compares many coins with similar ones that did not trend. When the money inside a coin shrinks, people holding it find it harder to sell. Here is one real coin we are watching:"),
-    el("p", { class: "story-name" }, v.name),
-    chart(v),
-    readingsGrid(v),
-    note("This coin was picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it. Dollar readings only, as CoinGecko reports them. The final answer stays locked until 15 Dec."),
-    p(inLink(`#pool/${v.address}`, "Open this coin →")));
+function countdownEl() {
+  const cell = (key, label) => el("div", {}, el("b", { "data-cd": key }, "0"), el("span", {}, label));
+  const box = el("div", { class: "countdown", role: "timer", "aria-label": "Time until the answer is counted" },
+    cell("days", "days"), cell("hours", "hours"), cell("minutes", "minutes"), cell("seconds", "seconds"));
+  tickCountdowns(box);
+  return box;
 }
-
-function ctaButton() {
-  const b = el("button", { type: "button", class: "cta" }, "See all coins we’re tracking");
-  b.addEventListener("click", () => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const target = $("coins");
-    target?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    target?.focus({ preventScroll: true });
-  });
-  return b;
-}
-
-function boardView() {
-  const hero = [
-    h1("When a Solana coin goes viral, does its money disappear?"),
-    p("We follow every young Solana coin that gets popular on CoinGecko for three days and compare it with similar coins that did not. The answer is counted once, on 15 Dec."),
-  ];
-  if (!data.result?.length) hero.push(seal(m.SEAL_BOARD));
-  // The same button sits here so the first screen shows what to tap, and again after the example coin.
-  if (data.board?.length) hero.push(el("div", { class: "cta-wrap hero-cta" }, ctaButton()));
-  hero.push(el("p", { class: "trust" }, inLink("#method", "How we measure it →")));
-  const head = [el("section", { class: "hero" }, ...hero)];
-  if (data.board === undefined) return [...head, ...howItWorks(), p("Loading coins.")];
-  if (data.board === null) return [...head, ...howItWorks(), ...failed("the coin list")];
-  const all = views();
-  if (!all.length) {
-    return [...head, ...howItWorks(), p(`No coin is being followed yet. We started watching on ${m.utc(m.COLLECTION_START)}; a coin appears here after it joins the trending list and its first reading works.`)];
+function tickCountdowns(root = document) {
+  const c = m.countdown(Date.now());
+  for (const n of root.querySelectorAll("[data-cd]")) {
+    const text = String(c[n.dataset.cd]);
+    if (n.textContent !== text) n.textContent = text;
   }
+}
+
+function calendarLink() {
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Trending Autopsy//EN", "BEGIN:VEVENT", "UID:answer-2026-12-15@trending-autopsy",
+    "DTSTAMP:20261210T000000Z", "DTSTART:20261215T011500Z", "DTEND:20261215T061500Z",
+    "SUMMARY:Trending Autopsy: the answer is counted", `DESCRIPTION:One count of every Solana coin we followed. ${location.origin}${location.pathname}#answer`,
+    "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return el("a", { class: "btn secondary", download: "trending-autopsy-answer.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}` }, "Add 15 Dec to my calendar");
+}
+
+// ---- Landing ----
+
+const STEPS = [
+  ["watch", "Watch", "Every 15 minutes we check CoinGecko’s list of Solana coins that are suddenly popular, and note how much money is inside each one."],
+  ["compare", "Compare", "For each popular coin we pick up to three similar coins that did not trend, as a fair comparison."],
+  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. On 15 Dec we count them all, once, and publish the answer."],
+];
+
+function liveNumbers(all) {
+  const c = all ? m.followCounts(all) : null;
+  const cd = m.countdown(Date.now());
+  const num = (value, label) => el("div", {}, el("b", {}, value), el("span", {}, label));
+  return el("div", { class: "stats" },
+    num(c ? String(c.pools) : "…", "coins followed"),
+    num(c ? String(c.read) : "…", "check-ins done"),
+    num(cd.done ? "Today" : String(cd.days), cd.done ? "the answer is counted" : cd.days === 1 ? "day until the answer" : "days until the answer"));
+}
+
+function homeView() {
+  const all = Array.isArray(data.board) ? views() : null;
+  const hero = el("section", { class: "hero" },
+    el("h1", {}, "See what happens to Solana coins ", grad("after they trend"), "."),
+    el("p", { class: "lede" }, "We follow every young Solana coin that trends on CoinGecko for three days, and compare it with similar coins that didn’t."),
+    el("div", { class: "actions" }, btn("#tracker", "Open tracker"), btn("#method", "How it works", "secondary")),
+    liveNumbers(all));
+  const cards = el("section", { class: "block" },
+    el("h2", {}, "Three steps, one fair answer"),
+    el("ul", { class: "cards" }, ...STEPS.map(([name, title, body]) =>
+      el("li", {}, el("span", { class: "step-icon" }, icon(name)), el("h3", {}, title), el("p", {}, body)))));
+  const pick = all ? m.storyPick(all) : null;
+  const journey = pick && el("section", { class: "block" },
+    el("h2", {}, "One real coin, check-in by check-in"),
+    el("p", { class: "sectionlede" }, "One coin is not the answer: the study compares many coins with similar ones that did not trend. This is just what we record for each coin, in dollars."),
+    el("div", { class: "journey" },
+      el("p", { class: "story-name" }, pick.name),
+      el("p", { class: "journey-line" }, m.journey(pick)),
+      bars(pick),
+      note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
+      el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin →"))));
+  const answer = el("section", { class: "block answer-band" },
+    el("h2", {}, "The big answer: 15 Dec"),
+    el("p", { class: "sectionlede" }, "On 15 Dec we publish one answer: of all the coins we followed, how many lost most of their money within three days, compared with similar coins that did not trend."),
+    countdownEl(),
+    seal(m.SEAL_BOARD),
+    el("div", { class: "actions" }, btn("#answer", "What we will publish"), calendarLink()));
+  const last = el("section", { class: "block final" },
+    el("h2", {}, "Ready to see the track record?"),
+    el("p", { class: "sectionlede" }, "Every coin we follow, newest first, with its money at the start and at the latest check."),
+    el("div", { class: "actions" }, btn("#tracker", "Open tracker")));
+  return [hero, cards, journey, answer, last].filter(Boolean);
+}
+
+// ---- Tracker ----
+
+let filter = "all"; // "all" or "counted"
+
+function trackerView() {
+  const head = [
+    h1("Coins we’re tracking"),
+    p("Newest first. Each card shows the money inside the coin at the start and at the latest check-in, in dollars."),
+  ];
+  if (data.board === undefined) return [...head, p("Loading coins.")];
+  if (data.board === null) return [...head, ...failed("the coin list")];
+  const all = views();
+  if (!all.length) return [...head, p(`No coin is being followed yet. We started watching on ${m.utc(m.COLLECTION_START)}; a coin appears here after it joins the trending list and its first reading works.`)];
   const input = el("input", { id: "find", type: "search", placeholder: "Search by coin name or address", "aria-label": "Search the coins we follow, by name or address", autocomplete: "off", spellcheck: "false" });
   input.value = query;
+  const countedN = all.filter((v) => !v.outside).length;
+  const chips = [["all", `All (${all.length})`], ["counted", `Counted (${countedN})`]].map(([key, label]) => {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(filter === key) }, label);
+    b.addEventListener("click", () => { filter = key; for (const c of chips) c.setAttribute("aria-pressed", String(c === b)); draw(); });
+    return b;
+  });
   const results = el("div", { "aria-live": "polite" });
   const draw = () => {
-    const found = m.search(all, query);
+    const pool = filter === "counted" ? all.filter((v) => !v.outside) : all;
+    const found = m.search(pool, query);
     if (found.notInStudy) results.replaceChildren(...notInStudy(found.notInStudy));
     else if (!found.rows.length) results.replaceChildren(p("No coin we follow matches. Paste the full pool address to check whether we follow it."));
     else results.replaceChildren(
-      el("p", { class: "legend" },
-        dot("read"), " done  ", dot("not yet due"), " not yet  ", dot("missed (request failed)"), " missed. ",
-        `${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"}, newest first. Dots: start, 1h, 6h, 24h, 48h, 72h. Dollar figure: money inside the coin when it joined the list.`),
+      el("p", { class: "legend" }, `${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"}. Dots: `, dot("read"), " done  ", dot("not yet due"), " not yet  ", dot("missed (request failed)"), " missed. Order of dots: start, 1h, 6h, 24h, 48h, 72h."),
       el("ul", { class: "cases" }, ...found.rows.map(caseRow)));
   };
   input.addEventListener("input", () => { query = input.value; draw(); });
   draw();
-  return [...head, ...howItWorks(), story(all), el("div", { class: "cta-wrap" }, ctaButton()),
-    h2("Coins we’re tracking", "coins"), el("div", { class: "find" }, input), results, glossary()].filter(Boolean);
+  return [...head, el("div", { class: "tools" }, input, el("div", { class: "chips", role: "group", "aria-label": "Which coins to show" }, ...chips)), results, glossary()];
 }
 
-// ---- Pool ----
-
-// Dots on a dollar scale starting at $0. No threshold line, no percentages.
-function chart(v) {
-  const svg = svgEl;
-  const top = v.dots.reduce((a, b) => (b.value > a.value ? b : a));
-  const x = (slot) => 24 + slot * 54;
-  const root = svg("svg", { class: "chart", viewBox: "0 0 320 170", role: "img",
-    "aria-label": `Money inside the coin at each check-in, in dollars: ${v.dots.map((d) => `${v.checks[d.slot].label} ${d.text}`).join(", ")}.` });
-  root.append(svg("line", { x1: 0, x2: 320, y1: 140, y2: 140 }),
-    svg("text", { x: 0, y: 16 }, `top of the scale: ${top.text}`),
-    svg("text", { x: 0, y: 136 }, "$0"));
-  for (const d of v.dots) root.append(svg("circle", { cx: x(d.slot), cy: 140 - (d.value / top.value) * 110, r: 5 }));
-  v.checks.forEach((c, i) => root.append(svg("text", { x: x(i), y: 160, "text-anchor": "middle" }, c.label === "Start" ? "start" : c.label)));
-  return root;
-}
+// ---- Coin page ----
 
 function shareButton() {
   const button = el("button", { type: "button" }, "Share this coin");
   button.addEventListener("click", async () => {
     try {
-      if (navigator.share) await navigator.share({ title: "Trending Autopsy", url: location.href });
-      else {
-        await navigator.clipboard.writeText(location.href);
-        button.textContent = "Link copied";
-      }
+      if (navigator.share) await navigator.share({ title: document.title, url: location.href });
+      else { await navigator.clipboard.writeText(location.href); button.textContent = "Link copied"; }
     } catch (e) {
       if (e.name !== "AbortError") button.textContent = "Could not share: copy the address bar";
     }
@@ -236,7 +276,7 @@ function shareButton() {
 }
 
 function poolView(address) {
-  const back = p(inLink("#board", "← All coins"));
+  const back = p(inLink("#tracker", "← All coins"));
   if (!address) return [back, h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
   if (data.board === undefined) return [back, h1("Coin"), p("Loading.")];
   if (data.board === null) return [back, h1("Coin"), ...failed("the coin list")];
@@ -244,31 +284,29 @@ function poolView(address) {
   if (!v) return [back, h1("Not tracked"), ...notInStudy(address)];
   return [
     back,
-    el("div", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
     h1(v.name, "pool-name"),
+    el("div", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
+    el("p", { class: "journey-line" }, m.journey(v)),
     seal(m.SEAL_POOL),
-    el("p", { class: "address" }, v.address),
-    copyButton("Copy address", v.address),
-    p(`This coin joined CoinGecko’s trending list when it was ${v.age} old. We look at how much money is inside it at the start, then 1, 6, 24, 48 and 72 hours later.`),
     h2("Money inside this coin"),
-    v.dots.length ? chart(v) : p("No dollar reading to draw."),
-    note("Dots are real readings only. No line is drawn between check-ins."),
-    h2("Check-ins"),
-    el("dl", { class: "ledger" }, ...v.checks.map((c) => el("div", {}, el("dt", {}, dot(c.state), c.label), el("dd", {}, c.text)))),
-    h2("Comparison coins that did not trend"),
+    bars(v),
+    note("Dollars, as CoinGecko reports them. One bar per check-in; nothing joins them."),
+    h2("Comparison coins"),
     p(v.lookalikes
-      ? `Comparison coins picked for this one: ${v.lookalikes} (up to three). Their names and readings are published after the final count on 15 Dec.`
+      ? `${v.lookalikes} similar ${v.lookalikes === 1 ? "coin" : "coins"} that did not trend ${v.lookalikes === 1 ? "was" : "were"} picked for this one (up to three). Their names and readings are published after the final count on 15 Dec.`
       : "No comparison coins are recorded for this coin."),
     h2("When it joined the list"),
     ledger([
       ["Joined", v.entered],
-      ["Traded on", v.dex],
+      ["Traded on", exchange(v.dex)],
       ["Place on the trending list", v.rank],
       ["Age then", v.age],
       ["Money inside then", v.entry],
       ["This pool’s share of the coin’s money", v.share],
       ["Counted toward the answer", v.outside ? "No: shown, not counted" : "Yes"],
     ]),
+    el("p", { class: "address" }, v.address),
+    copyButton("Copy address", v.address),
     sourceLinks(v.address),
     shareButton(),
     glossary(),
@@ -295,11 +333,20 @@ function counts() {
 
 function beforeResult() {
   return [
-    h1("When a young Solana coin starts trending, is it more likely to lose its money?"),
+    h1("The answer: 15 December"),
+    p("On 15 Dec we count every coin we followed, once, and publish one answer."),
     seal(m.SEAL_BOARD),
-    ...(data.result === null
-      ? failed("whether the answer is out")
-      : [p("The answer is due on 15 Dec 2026. If the final count fails, we will say it is still pending.")]),
+    countdownEl(),
+    el("div", { class: "actions" }, calendarLink()),
+    ...(data.result === null ? failed("whether the answer is out") : []),
+    h2("What we will publish"),
+    list("ul", [
+      "The share of trending coins that lost most of their money (80% or more) within 72 hours.",
+      "The same share for similar coins that did not trend.",
+      "The difference between the two, with a margin of error and the number of comparisons it rests on.",
+      "A line you can cite, and a spreadsheet of our summary numbers.",
+    ]),
+    note("If the final count fails, we will say the answer is still pending."),
     h2("What we are following"),
     counts(),
     h2("Why there is no running score"),
@@ -404,15 +451,17 @@ function methodView() {
 
 // ---- Shell ----
 
-const TITLES = { board: "Coins", pool: "Coin", finding: "Answer", method: "How it works" };
+const TITLES = { home: "Trending Autopsy: what happens to Solana coins after they trend", board: "Tracker", pool: "Coin", finding: "Answer", method: "How it works" };
 
 function render() {
   const route = m.parseRoute(location.hash);
-  const build = { board: boardView, pool: () => poolView(route.address), finding: findingView, method: methodView };
+  const build = { home: homeView, board: trackerView, pool: () => poolView(route.address), finding: findingView, method: methodView };
+  $("main").dataset.view = route.view;
   $("main").replaceChildren(...build[route.view]().filter(Boolean));
-  document.title = `${TITLES[route.view]} · Trending Autopsy`;
-  for (const a of document.querySelectorAll(".tabs a")) {
-    if (a.dataset.view === route.view) a.setAttribute("aria-current", "page");
+  document.title = route.view === "home" ? TITLES.home : `${TITLES[route.view]} · Trending Autopsy`;
+  const here = route.view === "pool" ? "board" : route.view;
+  for (const a of document.querySelectorAll("[data-view]")) {
+    if (a.dataset.view === here) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
 }
@@ -484,3 +533,4 @@ render();
 load();
 setInterval(load, REFRESH_MS);
 setInterval(header, 30 * 1000); // "next check in N min" moves between loads
+setInterval(() => tickCountdowns(), 1000);

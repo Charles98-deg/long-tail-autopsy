@@ -125,14 +125,41 @@ export function followCounts(views) {
   };
 }
 
+// Pages: home (landing), board (the tracker), pool (one coin), finding (the answer), method (how it works).
+const ALIASES = { tracker: "board", coins: "board", answer: "finding", how: "method", "how-it-works": "method" };
 export function parseRoute(hash) {
   const path = String(hash ?? "").replace(/^#\/?/, "");
-  if (path === "finding" || path === "method") return { view: path };
+  const view = ALIASES[path] ?? path;
+  if (view === "board" || view === "finding" || view === "method") return { view };
   if (path.startsWith("pool/")) {
     const address = path.slice(5);
     return { view: "pool", address: isAddress(address) ? address : null };
   }
-  return { view: "board" };
+  return { view: "home" };
+}
+
+// The day the one answer is counted. The same moment the lock badge names.
+export const ANSWER_AT = Date.parse("2026-12-15T01:15:00Z");
+
+export function countdown(now) {
+  const left = ANSWER_AT - now;
+  if (!(left > 0)) return { done: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
+  const s = Math.floor(left / 1000);
+  return { done: false, days: Math.floor(s / 86400), hours: Math.floor(s / 3600) % 24, minutes: Math.floor(s / 60) % 60, seconds: s % 60 };
+}
+
+// Raw dollar readings only: the start and the latest check-in that has a figure. No difference is computed.
+export function latestRead(v) {
+  const later = v.dots.filter((d) => d.slot > 0);
+  return later.length ? later[later.length - 1] : null;
+}
+
+export function journey(v) {
+  const start = v.dots.find((d) => d.slot === 0);
+  const last = latestRead(v);
+  if (!start) return "We have no dollar figure for the start of this coin.";
+  if (!last) return `Started with ${start.text}. No check-in after the start has a figure yet.`;
+  return `Started with ${start.text}. At ${v.checks[last.slot].label}: ${last.text}.`;
 }
 
 // status: the heartbeat row, or null when there is no row yet.

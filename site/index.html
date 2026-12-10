@@ -6,22 +6,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070B14">
-<title>Trending Autopsy</title>
-<meta name="description" content="We follow every young Solana coin that trends on CoinGecko and check how much money is still inside it for three days. The rules were fixed first; the answer is counted once, on 15 Dec 2026.">
+<title>Trending Autopsy: see what happens to Solana coins after they trend</title>
+<meta name="description" content="We follow every young Solana coin that trends on CoinGecko for three days and compare it with similar coins that did not. One answer, counted once, on 15 Dec 2026.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Trending Autopsy">
-<meta property="og:title" content="Trending Autopsy: when a Solana coin goes viral, does its money disappear?">
+<meta property="og:title" content="Trending Autopsy: see what happens to Solana coins after they trend">
 <meta property="og:description" content="We follow every young Solana coin that trends on CoinGecko for three days, next to similar coins that did not trend. The final answer is locked until 15 Dec 2026.">
 <meta property="og:url" content="https://trendautopsy.vercel.app/">
 <meta property="og:image" content="https://trendautopsy.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Trending Autopsy: when a Solana coin goes viral, does its money disappear? The final answer is locked until 15 Dec 2026.">
+<meta property="og:image:alt" content="Trending Autopsy: see what happens to Solana coins after they trend. The final answer is locked until 15 Dec 2026.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Trending Autopsy: when a Solana coin goes viral, does its money disappear?">
+<meta name="twitter:title" content="Trending Autopsy: see what happens to Solana coins after they trend">
 <meta name="twitter:description" content="We follow every young Solana coin that trends on CoinGecko for three days, next to similar coins that did not trend. The final answer is locked until 15 Dec 2026.">
 <meta name="twitter:image" content="https://trendautopsy.vercel.app/og.png">
-<meta name="twitter:image:alt" content="Trending Autopsy: when a Solana coin goes viral, does its money disappear? The final answer is locked until 15 Dec 2026.">
+<meta name="twitter:image:alt" content="Trending Autopsy: see what happens to Solana coins after they trend. The final answer is locked until 15 Dec 2026.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
@@ -31,29 +31,43 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<header class="wrap top">
-  <div class="brandrow"><p class="brand">Trending Autopsy</p><a class="credit" href="https://www.coingecko.com/?utm_source=trendingautopsy&amp;utm_medium=referral" rel="noopener noreferrer">Powered by CoinGecko</a></div>
+<header class="topbar">
+  <div class="bar">
+    <a class="logo" href="#home" data-view="home" aria-label="Trending Autopsy, home"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><circle cx="8" cy="16" r="5" class="m1"/><circle cx="19" cy="16" r="5" class="m2"/><circle cx="29" cy="16" r="2.5" class="m3"/></svg><span>Trending Autopsy</span></a>
+    <nav class="menu" aria-label="Main">
+      <a class="navlink" href="#method" data-view="method">How it works</a>
+      <a class="navlink" href="#answer" data-view="finding">Answer</a>
+      <a class="btn primary small" href="#tracker" data-view="board">Open tracker</a>
+    </nav>
+  </div>
+</header>
+<div class="status" role="region" aria-label="Data status">
   <p class="live" id="live"></p>
   <p class="banner" id="banner" role="status"></p>
-</header>
+</div>
 
-<main class="wrap" id="main" tabindex="-1">
-  <h1>When a Solana coin goes viral, does its money disappear?</h1>
-  <p>We follow every young Solana coin that gets popular on CoinGecko for three days and compare it with similar coins that did not. The answer is counted once, on 15 Dec.</p>
-  <noscript><p>This page needs JavaScript to read the coin data.</p></noscript>
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <h1>See what happens to Solana coins <span class="grad">after they trend</span>.</h1>
+    <p class="lede">We follow every young Solana coin that trends on CoinGecko for three days, and compare it with similar coins that didn’t.</p>
+    <noscript><p>This page needs JavaScript to read the coin data.</p></noscript>
+  </section>
 </main>
 
-<footer class="wrap foot">
-  <p class="meta" id="stamp"></p>
-  <p>Not trading advice. “Money inside” is the dollar value in a coin’s trading pool, as CoinGecko reports it.</p>
-  <p class="note">Statuses and results are computed by Trending Autopsy from CoinGecko data. They are not CoinGecko fields.</p>
-  <p class="powered">Data powered by <a class="tap" href="https://www.coingecko.com/en/api/?utm_source=trendingautopsy&amp;utm_medium=referral" rel="noopener noreferrer"><img class="cglogo" src="coingecko-api-logo.svg" width="121" height="22" alt="CoinGecko API"></a></p>
-  <p class="meta">On-chain data provided by <a class="inl" href="https://www.geckoterminal.com/?utm_source=trendingautopsy&amp;utm_medium=referral" rel="noopener noreferrer">GeckoTerminal</a></p>
+<footer class="foot">
+  <div class="foot-in">
+    <p class="meta" id="stamp"></p>
+    <p>Not trading advice. “Money inside” is the dollar value in a coin’s trading pool, as CoinGecko reports it.</p>
+    <p class="note">Statuses and results are computed by Trending Autopsy from CoinGecko data. They are not CoinGecko fields.</p>
+    <p class="powered"><a class="credit" href="https://www.coingecko.com/?utm_source=trendingautopsy&amp;utm_medium=referral" rel="noopener noreferrer">Powered by CoinGecko</a> <span class="sep" aria-hidden="true">·</span> Data powered by <a class="tap" href="https://www.coingecko.com/en/api/?utm_source=trendingautopsy&amp;utm_medium=referral" rel="noopener noreferrer"><img class="cglogo" src="coingecko-api-logo.svg" width="121" height="22" alt="CoinGecko API"></a></p>
+    <p class="meta">On-chain data provided by <a class="inl" href="https://www.geckoterminal.com/?utm_source=trendingautopsy&amp;utm_medium=referral" rel="noopener noreferrer">GeckoTerminal</a></p>
+  </div>
 </footer>
 
 <nav class="tabs" aria-label="Pages">
-  <a href="#board" data-view="board">Coins</a>
-  <a href="#finding" data-view="finding">Answer</a>
+  <a href="#home" data-view="home">Home</a>
+  <a href="#tracker" data-view="board">Coins</a>
+  <a href="#answer" data-view="finding">Answer</a>
   <a href="#method" data-view="method">How it works</a>
 </nav>
 </body>
