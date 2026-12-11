@@ -353,3 +353,33 @@ describe("landing page helpers", () => {
     expect(m.latestRead(fresh)).toBeNull();
   });
 });
+
+describe("back navigation", () => {
+  test("every page but home has a fallback for Back", () => {
+    expect(m.backFallback("home")).toBeNull();
+    expect(m.backFallback("pool")).toEqual({ href: "#tracker", label: "All coins" });
+    for (const v of ["board", "finding", "method"]) expect(m.backFallback(v)).toEqual({ href: "#home", label: "Home" });
+  });
+
+  test("the trail grows on new pages and shrinks on a step back", () => {
+    let t = ["#home"];
+    t = m.nextTrail(t, "#tracker");
+    t = m.nextTrail(t, `#pool/${A}`);
+    expect(t).toEqual(["#home", "#tracker", `#pool/${A}`]);
+    t = m.nextTrail(t, "#tracker"); // the browser stepped back
+    expect(t).toEqual(["#home", "#tracker"]);
+    t = m.nextTrail(t, "");         // back to the landing page, which has no hash
+    expect(t).toEqual(["#home"]);
+  });
+
+  test("a shared link opens with nothing to step back to", () => {
+    expect(m.nextTrail([`#pool/${A}`], `#pool/${A}`)).toEqual([`#pool/${A}`]);
+  });
+
+  test("the trail stays short", () => {
+    let t: string[] = [];
+    for (let i = 0; i < 80; i++) t = m.nextTrail(t, `#p${i}`);
+    expect(t.length).toBe(50);
+    expect(t[49]).toBe("#p79");
+  });
+});
