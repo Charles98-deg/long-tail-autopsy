@@ -276,14 +276,12 @@ function shareButton() {
 }
 
 function poolView(address) {
-  const back = p(inLink("#tracker", "← All coins"));
-  if (!address) return [back, h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
-  if (data.board === undefined) return [back, h1("Coin"), p("Loading.")];
-  if (data.board === null) return [back, h1("Coin"), ...failed("the coin list")];
+  if (!address) return [h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
+  if (data.board === undefined) return [h1("Coin"), p("Loading.")];
+  if (data.board === null) return [h1("Coin"), ...failed("the coin list")];
   const v = views().find((x) => x.address === address);
-  if (!v) return [back, h1("Not tracked"), ...notInStudy(address)];
+  if (!v) return [h1("Not tracked"), ...notInStudy(address)];
   return [
-    back,
     h1(v.name, "pool-name"),
     el("div", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
     el("p", { class: "journey-line" }, m.journey(v)),
@@ -451,13 +449,32 @@ function methodView() {
 
 // ---- Shell ----
 
+let trail = [location.hash || "#home"];
+
+function backBar(view) {
+  const fallback = m.backFallback(view);
+  if (!fallback) return null;
+  const back = el("a", { class: "tap backlink", href: fallback }, "← Back");
+  back.addEventListener("click", (event) => {
+    if (trail.length > 1) {
+      event.preventDefault();
+      location.hash = trail[trail.length - 2];
+    }
+  });
+  const links = view === "pool"
+    ? [el("span", { class: "sep", "aria-hidden": "true" }, "·"), inLink("#tracker", "All coins"),
+      el("span", { class: "sep", "aria-hidden": "true" }, "·"), inLink("#home", "Home")]
+    : [el("span", { class: "sep", "aria-hidden": "true" }, "·"), inLink("#home", "Home")];
+  return el("nav", { class: "backbar", "aria-label": "Back and home" }, back, ...links);
+}
+
 const TITLES = { home: "Trending Autopsy: what happens to Solana coins after they trend", board: "Tracker", pool: "Coin", finding: "Answer", method: "How it works" };
 
 function render() {
   const route = m.parseRoute(location.hash);
   const build = { home: homeView, board: trackerView, pool: () => poolView(route.address), finding: findingView, method: methodView };
   $("main").dataset.view = route.view;
-  $("main").replaceChildren(...build[route.view]().filter(Boolean));
+  $("main").replaceChildren(...[backBar(route.view), ...build[route.view]()].filter(Boolean));
   document.title = route.view === "home" ? TITLES.home : `${TITLES[route.view]} · Trending Autopsy`;
   const here = route.view === "pool" ? "board" : route.view;
   for (const a of document.querySelectorAll("[data-view]")) {
@@ -525,6 +542,7 @@ async function load() {
 }
 
 addEventListener("hashchange", () => {
+  trail = m.nextTrail(trail, location.hash);
   render();
   scrollTo(0, 0);
   $("main").focus({ preventScroll: true });
