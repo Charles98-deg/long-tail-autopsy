@@ -86,6 +86,7 @@ export function poolView(row, now) {
     rank: Number.isFinite(number(row.rank_at_entry)) ? `#${number(row.rank_at_entry)}` : "—",
     entered: utc(row.t0),
     age: age(row.age_at_t0_s),
+    created: createdAt(row.t0, row.age_at_t0_s),
     entry: money(row.l0_usd) ?? "—",
     share: Number.isFinite(w) ? `${Math.round(w * 100)}%` : "—",
     outside,
@@ -401,4 +402,55 @@ export function causeTable(rows) {
     lines,
     totals: { trending: lines.reduce((t, l) => t + l.trending, 0), comparison: lines.reduce((t, l) => t + l.comparison, 0) },
   };
+}
+
+// ---- A coin's own links (GeckoTerminal's public pool info, read in the browser) ----
+// Quote coins a pool trades against: never the coin the page is about.
+const QUOTE_MINTS = new Set([
+  "So11111111111111111111111111111111111111112", // wrapped SOL
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+]);
+
+export const socialUrl = (address) => isAddress(address)
+  ? `https://api.geckoterminal.com/api/v2/networks/solana/pools/${address}/info`
+  : null;
+
+function safeHttps(value, hosts) {
+  if (typeof value !== "string" || value.length > 200) return null;
+  let u;
+  try { u = new URL(value.trim()); } catch { return null; }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  if (hosts && !hosts.some((h) => u.hostname === h || u.hostname.endsWith(`.${h}`))) return null;
+  return u.href;
+}
+
+/**
+ * The coin's website and social accounts as GeckoTerminal lists them, checked for
+ * shape only. Returns [] when there are none and null when the reply is unreadable.
+ */
+export function socialLinks(json) {
+  const items = Array.isArray(json?.data) ? json.data : null;
+  if (!items) return null;
+  const coin = items.map((i) => i?.attributes ?? {}).find((a) => typeof a.address === "string" && !QUOTE_MINTS.has(a.address));
+  if (!coin) return [];
+  const out = [];
+  const site = safeHttps(Array.isArray(coin.websites) ? coin.websites[0] : null);
+  if (site) out.push({ kind: "Website", href: site, text: new URL(site).hostname.replace(/^www\./, "") });
+  if (typeof coin.twitter_handle === "string" && /^[A-Za-z0-9_]{1,15}$/.test(coin.twitter_handle))
+    out.push({ kind: "X", href: `https://x.com/${coin.twitter_handle}`, text: `@${coin.twitter_handle}` });
+  if (typeof coin.telegram_handle === "string" && /^[A-Za-z0-9_]{5,32}$/.test(coin.telegram_handle))
+    out.push({ kind: "Telegram", href: `https://t.me/${coin.telegram_handle}`, text: `t.me/${coin.telegram_handle}` });
+  const discord = safeHttps(coin.discord_url, ["discord.gg", "discord.com"]);
+  if (discord) out.push({ kind: "Discord", href: discord, text: "Discord" });
+  return out;
+}
+
+/** When the pool was created, from its entry time and its age then. */
+export function createdAt(t0, ageSeconds) {
+  const t = Date.parse(t0);
+  if (ageSeconds === null || ageSeconds === undefined || ageSeconds === "") return "—";
+  const a = Number(ageSeconds);
+  if (Number.isNaN(t) || !Number.isFinite(a) || a < 0) return "—";
+  return utc(new Date(t - a * 1000).toISOString());
 }

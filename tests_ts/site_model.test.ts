@@ -81,6 +81,39 @@ describe("hostile text", () => {
   });
 });
 
+describe("coin's own links", () => {
+  const coin = (a: Record<string, unknown>) => ({ data: [
+    { attributes: { address: "So11111111111111111111111111111111111111112", websites: ["https://solana.com"], twitter_handle: "solana" } },
+    { attributes: { address: "Coin1111111111111111111111111111111111111111", ...a } },
+  ] });
+  test("reads the coin, never the SOL side", () => {
+    const l = m.socialLinks(coin({ websites: ["https://www.example.com/x"], twitter_handle: "ex_coin", telegram_handle: "excoin_chat", discord_url: "https://discord.gg/abc" }));
+    expect(l.map((x: any) => x.kind)).toEqual(["Website", "X", "Telegram", "Discord"]);
+    expect(l[0]).toEqual({ kind: "Website", href: "https://www.example.com/x", text: "example.com" });
+    expect(l[1].href).toBe("https://x.com/ex_coin");
+    expect(l[2].href).toBe("https://t.me/excoin_chat");
+  });
+  test("drops anything not shaped like a safe link", () => {
+    const l = m.socialLinks(coin({ websites: ["javascript:alert(1)"], twitter_handle: "bad handle!", telegram_handle: "x", discord_url: "https://evil.example/discord.gg" }));
+    expect(l).toEqual([]);
+    expect(m.socialLinks(coin({ websites: ["http://plain.example"] }))).toEqual([]);
+    expect(m.socialLinks(coin({ websites: ["https://user:pw@example.com"] }))).toEqual([]);
+  });
+  test("no links and unreadable replies are told apart", () => {
+    expect(m.socialLinks(coin({}))).toEqual([]);
+    expect(m.socialLinks({})).toBeNull();
+    expect(m.socialLinks(null)).toBeNull();
+  });
+  test("asks GeckoTerminal only for a real pool address", () => {
+    expect(m.socialUrl("EXAMPLE1111111111111111111111111111111111111")).toContain("/networks/solana/pools/EXAMPLE1111111111111111111111111111111111111/info");
+    expect(m.socialUrl("../../x")).toBeNull();
+  });
+  test("pool creation time is entry time minus age", () => {
+    expect(m.createdAt("2026-12-09T10:15:00+00:00", 49620)).toBe("8 Dec 2026 20:28 UTC");
+    expect(m.createdAt("2026-12-09T10:15:00+00:00", null)).toBe("—");
+  });
+});
+
 describe("statuses", () => {
   const badges = (over: Record<string, unknown>) => m.poolView(row(over), NOW).badges;
   const allRead = Object.fromEntries(
@@ -270,7 +303,7 @@ describe("static page", () => {
     expect(css).toMatch(/\.credit[^}]*font-size:\s*var\(--font-size-14\)/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
-    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
+    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://obxkozvwllerfnvrgngh.supabase.co https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
     expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
     expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
     expect(html).not.toContain("data/");

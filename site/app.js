@@ -341,6 +341,33 @@ function shareButton() {
   return button;
 }
 
+// A coin's own links, read once per coin from GeckoTerminal's public pool info.
+// Undefined while loading, null if it could not be read, else a list (maybe empty).
+const social = new Map();
+
+function socialBlock(address) {
+  const box = el("div", { id: "social", class: "links", "aria-live": "polite" });
+  const fill = () => {
+    const got = social.get(address);
+    let kids;
+    if (got === undefined) kids = [loading("Loading the coin’s links.")];
+    else if (got === null) kids = [p("Could not load this coin’s links just now. GeckoTerminal’s page above lists them too.")];
+    else if (!got.length) kids = [p("This coin lists no website or social accounts on GeckoTerminal.")];
+    else kids = got.map((l) => outLink(l.href, `${l.kind}: ${l.text}`));
+    box.replaceChildren(...kids);
+  };
+  fill();
+  if (!social.has(address)) {
+    social.set(address, undefined);
+    const url = m.socialUrl(address);
+    (url ? fetch(url, { headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)) : Promise.resolve(null))
+      .then((json) => social.set(address, json ? m.socialLinks(json) : null))
+      .catch(() => social.set(address, null))
+      .finally(() => { const live = document.getElementById("social"); if (live === box) fill(); });
+  }
+  return box;
+}
+
 function poolView(address) {
   if (!address) return [h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
   if (data.board === undefined) return [h1("Coin"), loading("Loading.")];
@@ -364,6 +391,7 @@ function poolView(address) {
       ["Joined", v.entered],
       ["Traded on", exchange(v.dex)],
       ["Place on the trending list", v.rank],
+      ["Pool created", v.created],
       ["Age then", v.age],
       ["Money inside then", v.entry],
       ["This pool’s share of the coin’s money", v.share],
@@ -372,6 +400,9 @@ function poolView(address) {
     el("p", { class: "address" }, v.address),
     copyButton("Copy address", v.address),
     sourceLinks(v.address),
+    h2("This coin’s own links"),
+    note("As the coin lists them on GeckoTerminal. We have not checked these sites or accounts, and listing them is not advice."),
+    socialBlock(v.address),
     shareButton(),
     glossary(),
   ];

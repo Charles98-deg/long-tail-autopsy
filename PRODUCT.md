@@ -24,7 +24,7 @@ Visitors may arrive on a phone from a shared coin link or enter through the land
 
 ## Capabilities and Constraints
 
-- The site reads stored, derived public data and does not call CoinGecko from the browser.
+- The site reads stored, derived public data and does not call CoinGecko from the browser. One exception (11 Dec, DECISIONS 29): each coin page reads that coin's own website and social links from GeckoTerminal's free, keyless public API, so it does not depend on the hackathon key.
 - Design changes must preserve page routes, navigation behavior, displayed data, calculations, scoring, study rules, and existing product copy.
 - Keep Back and Home on every page after the landing page; keep the mobile bottom tab bar.
 - Do not fabricate data or label pools as safe, scams, rugs, or dead.
