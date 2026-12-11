@@ -181,7 +181,7 @@ const notInStudy = (address) => [
 
 function countdownEl() {
   const cell = (key, label) => el("div", {}, el("b", { "data-cd": key }, "0"), el("span", {}, label));
-  const box = el("div", { class: "countdown", role: "timer", "aria-label": "Time until the answer is counted" },
+  const box = el("div", { class: "countdown", role: "timer", "aria-label": "Time until the first results are counted" },
     cell("days", "days"), cell("hours", "hours"), cell("minutes", "minutes"), cell("seconds", "seconds"));
   tickCountdowns(box);
   return box;
@@ -197,7 +197,7 @@ function tickCountdowns(root = document) {
 function calendarLink() {
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Trending Autopsy//EN", "BEGIN:VEVENT", "UID:answer-2026-12-15@trending-autopsy",
     "DTSTAMP:20261210T000000Z", "DTSTART:20261215T011500Z", "DTEND:20261215T061500Z",
-    "SUMMARY:Trending Autopsy: the answer is counted", `DESCRIPTION:One count of every Solana coin we followed. ${location.origin}${location.pathname}#answer`,
+    "SUMMARY:Trending Autopsy: first results are counted", `DESCRIPTION:One count of every Solana coin we followed. ${location.origin}${location.pathname}#answer`,
     "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   return el("a", { class: "btn secondary", download: "trending-autopsy-answer.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}` }, "Add 15 Dec to my calendar");
 }
@@ -207,7 +207,7 @@ function calendarLink() {
 const STEPS = [
   ["watch", "Watch", "Every 15 minutes we check CoinGecko’s list of Solana coins that are suddenly popular, and note how much money is inside each one."],
   ["compare", "Compare", "For each popular coin we pick up to three similar coins that did not trend, as a fair comparison."],
-  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. On 15 Dec we count them all, once, and publish the answer."],
+  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. On 15 Dec we count them all, once, and publish the first results."],
 ];
 
 function liveNumbers(all) {
@@ -217,18 +217,18 @@ function liveNumbers(all) {
   return el("div", { class: "stats" },
     num(c ? String(c.pools) : "…", "coins followed"),
     num(c ? String(c.read) : "…", "check-ins done"),
-    num(cd.done ? "Today" : String(cd.days), cd.done ? "the answer is counted" : cd.days === 1 ? "day until the answer" : "days until the answer"));
+    num(cd.done ? "Today" : String(cd.days), cd.done ? "first results are counted" : cd.days === 1 ? "day until first results" : "days until first results"));
 }
 
 function homeView() {
   const all = Array.isArray(data.board) ? views() : null;
   const hero = el("section", { class: "hero" },
-    el("h1", {}, "See what happens to Solana coins ", grad("after they trend"), "."),
-    el("p", { class: "lede" }, "We follow every young Solana coin that trends on CoinGecko for three days, and compare it with similar coins that didn’t."),
+    el("h1", {}, "Do Solana coins get drained ", grad("after they trend"), "?"),
+    el("p", { class: "lede" }, "If you buy a coin when it trends on CoinGecko, how likely is it to lose 80% or more of the money inside it within 3 days? We follow every young Solana coin that trends for three days, next to similar coins that didn’t, and count the difference."),
     el("div", { class: "actions" }, btn("#tracker", "Open tracker"), btn("#method", "How it works", "secondary")),
     liveNumbers(all));
   const cards = el("section", { class: "block" },
-    el("h2", {}, "Three steps, one fair answer"),
+    el("h2", {}, "Three steps, one fair comparison"),
     el("ul", { class: "steps" }, ...STEPS.map(([name, title, body]) =>
       el("li", {}, el("span", { class: "step-icon" }, icon(name)), el("h3", {}, title), el("p", {}, body)))));
   const pick = all ? m.storyPick(all) : null;
@@ -243,8 +243,9 @@ function homeView() {
         note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
         el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin", "right")))));
   const answer = el("section", { class: "block answer-band" },
-    el("h2", {}, "The big answer: 15 Dec"),
-    el("p", { class: "sectionlede" }, "On 15 Dec we publish one answer: of all the coins we followed, how many lost most of their money within three days, compared with similar coins that did not trend."),
+    el("h2", {}, "First results: 15 Dec"),
+    el("p", { class: "sectionlede" }, "On 15 Dec we count every coin once and publish the first results: how many trending coins lost 80% or more of their money within three days, next to similar coins that did not trend."),
+    el("p", { class: "sectionlede" }, "A firm yes or no needs at least 100 trending coins with comparison coins. With fewer, we publish the numbers as an early read and make no claim either way."),
     countdownEl(),
     seal(m.SEAL_BOARD),
     el("div", { class: "actions" }, btn("#answer", "What we will publish"), calendarLink()));
@@ -396,8 +397,9 @@ function counts() {
 
 function beforeResult() {
   return [
-    h1("The answer: 15 December"),
-    p("On 15 Dec we count every coin we followed, once, and publish one answer."),
+    h1("First results: 15 December"),
+    p("On 15 Dec we count every coin we followed, once, and publish the first results."),
+    p("A firm yes or no needs at least 100 trending coins with comparison coins. With fewer, we publish the numbers as an early read, labelled as such, and make no claim either way."),
     seal(m.SEAL_BOARD),
     countdownEl(),
     el("div", { class: "actions" }, calendarLink()),

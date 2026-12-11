@@ -64,6 +64,8 @@ components:
     padding: "12px 14px"
 ---
 
+> **Superseded (11 Dec 2026):** this file records the earlier dark-navy look. The live design source is the root [`DESIGN.md`](../DESIGN.md) ("Solana gradient").
+
 # Design System: Trending Autopsy
 
 > **Layout, pages and wording are overridden by `docs/WEBSITE_BRIEF.md` (owner brief, 10 Dec 2026).** Where this file and the brief disagree on those, the brief wins: landing page plus tracker, coin, answer and how-it-works pages, a 1120 px container with a top menu on desktop, the bottom tab bar on phones only, and a purple-to-teal gradient (`#B07CFF` to `#2DD4BF` on text; solid `#8A3BF0` buttons; teal `#2DD4BF` marks). The colour tokens above predate it; the live values are in `site/style.css`. Data rules in this file still apply.

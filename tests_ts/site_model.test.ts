@@ -333,7 +333,7 @@ describe("board top: live line, seals, case numbers", () => {
   });
 
   test("seals carry no data", () => {
-    expect(m.SEAL_BOARD).toBe("The final answer is locked until 15 Dec 2026, 01:15 UTC");
+    expect(m.SEAL_BOARD).toBe("The results are locked until 15 Dec 2026, 01:15 UTC");
     expect(m.SEAL_POOL).toBe("No verdict on a single coin");
   });
 });
