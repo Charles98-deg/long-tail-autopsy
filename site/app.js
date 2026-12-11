@@ -1,6 +1,6 @@
 // Fetch, route, draw. Every string from the database goes in as a text node.
 import { boardUrl, resultUrl, statusUrl } from "./contract.js";
-import { SUPABASE_KEY, SUPABASE_URL } from "./config.js";
+import { SUPABASE_KEY, SUPABASE_URL, X_URL } from "./config.js";
 import * as m from "./model.js";
 
 const PAGE = 1000; // most rows one request returns
@@ -628,6 +628,11 @@ addEventListener("hashchange", () => {
   scrollTo(0, 0);
   $("main").focus({ preventScroll: true });
 });
+// The footer's "Follow on X" link shows only once config.js names the account.
+if (/^https:\/\/x\.com\/[A-Za-z0-9_]{1,15}$/.test(X_URL)) {
+  $("xlink").setAttribute("href", X_URL);
+  $("xfollow").hidden = false;
+}
 render();
 load();
 setInterval(load, REFRESH_MS);

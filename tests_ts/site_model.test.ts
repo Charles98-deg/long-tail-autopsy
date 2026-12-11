@@ -275,6 +275,17 @@ describe("static page", () => {
     expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
     expect(html).not.toContain("data/");
   });
+  test("footer names the builder; the X link stays hidden until config names an account", () => {
+    const footer = html.match(/<footer[\s\S]*<\/footer>/)?.[0] ?? "";
+    expect(footer).toContain("Built by Charles (Shar-le)");
+    expect(footer).toMatch(/<span id="xfollow" hidden>/);
+    const config = readFileSync(join(root, "site/config.js"), "utf8");
+    expect(config).toMatch(/export const X_URL = "(https:\/\/x\.com\/[A-Za-z0-9_]{1,15})?";/);
+  });
+  test("robots file and sitemap point at the main address", () => {
+    expect(readFileSync(join(root, "site/robots.txt"), "utf8")).toContain("Sitemap: https://trendautopsy.vercel.app/sitemap.xml");
+    expect(readFileSync(join(root, "site/sitemap.xml"), "utf8")).toContain("<loc>https://trendautopsy.vercel.app/</loc>");
+  });
   test("lookalikes are described as up to three", () => {
     const src = readFileSync(join(root, "site/app.js"), "utf8");
     expect(src).toContain("up to three");
