@@ -13,8 +13,8 @@ fail() { echo "FAIL $1: $2"; failed=1; }
 get() { curl -s -m 30 -H "apikey: $KEY" "$API/rest/v1/$1"; }
 before() { [ "$(date -u -d "$SMOKE_NOW" +%s)" -lt "$(date -u -d "$1" +%s)" ]; }
 
-# 1. The watcher ran in the last 20 minutes and was healthy. It stops 15 Dec.
-if before 2026-12-15T01:10:00Z; then
+# 1. The watcher ran in the last 20 minutes and was healthy. It stops 31 Dec (window 2).
+if before 2026-12-31T01:10:00Z; then
   if out=$(get "status_v?select=last_run_at,last_status,high_alerts_1h,brake_stopped" | python3 -c '
 import json, os, sys
 from datetime import datetime
@@ -29,7 +29,7 @@ if age >= 20 or r["last_status"] != "ok" or r["high_alerts_1h"] or r["brake_stop
     sys.exit(line)
 print(line)' 2>&1); then echo "PASS heartbeat: $out"; else fail heartbeat "$(echo "$out" | tail -1)"; fi
 else
-  echo "SKIP heartbeat: the watcher stops on 15 Dec 01:10 UTC"
+  echo "SKIP heartbeat: the watcher stops on 31 Dec 01:10 UTC"
 fi
 
 # 2. The overall result is invisible until the reveal time.

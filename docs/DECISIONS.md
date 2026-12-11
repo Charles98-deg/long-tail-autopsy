@@ -109,3 +109,9 @@ Review these after. Each line: what, then why.
 - **Not computed, stated:** L122 and L123 need pool balances, which are kept only inside the stored raw responses; they stay in the Holm family as p = 1 (item 32). Screened controls (L148) need 1h transaction counts, not in the tables the run reads. Placebo not run (item 22).
 - **Checked:** 171 Python tests and 158 site tests pass. The migrations were applied to a throwaway local PostgreSQL 16, made-up rows were loaded into the real table shapes, and the real database path was run with the clock set to 15 Dec 02:00 UTC: it wrote one row, a second run stopped, and the anonymous role saw no row before the reveal time.
 - **Second review:** the Gemini bridge was not available in the session that wrote this; the owner decides how it is reviewed before merge.
+
+## 28. Window 2 and the 31 Dec stop (11 Dec 2026, draft)
+- **Owner's instruction (11 Dec):** keep the watcher running to 31 Dec, and run a second study window that is counted on its own. Written up as a draft in `docs/WINDOW_2.md`; it needs the owner's approval before 16 Dec 00:00 UTC.
+- **Code:** `schedule.ts` adds window 2 (entries 16 Dec 00:00 to 27 Dec 23:59:59 UTC) beside window 1; `select.ts` stops lookalike censoring from changing window-1 rows after 15 Dec 01:00 UTC; `supabase/ops/extend_to_31dec.sql` moves the stop to 31 Dec 01:10 UTC; the site shows a "Window 2" badge and says collection ends 31 Dec; the health check runs to 31 Dec.
+- **Not changed:** the 15 Dec scoring script and its run, every window-1 rule, the call guard.
+- **Not built yet:** the window-2 counting run (due before any window-2 outcome is viewed, and before 31 Dec). No database test of the censoring freeze was run here (no local Supabase stack in this session).

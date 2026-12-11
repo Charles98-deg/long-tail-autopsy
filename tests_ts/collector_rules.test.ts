@@ -1,7 +1,7 @@
 // Check timing (amendment items 2 and 20) and the two-level brake (item 21).
 import { describe, expect, test } from "bun:test";
 import { brakeAtRunStart, requestAllowed } from "../supabase/functions/collector/core/brake";
-import { CHECK_HOURS, checkAction, dueAt, inEntryWindow, isLate, orderDue }
+import { CHECK_HOURS, checkAction, dueAt, inEntryWindow, isLate, orderDue, windowOf }
   from "../supabase/functions/collector/core/schedule";
 
 const t = (iso: string) => new Date(iso);
@@ -36,6 +36,16 @@ describe("check timing", () => {
   test("entry window closes at the end of 11 Dec", () => {
     expect(inEntryWindow(t("2026-12-11T23:59:59Z"))).toBe(true);
     expect(inEntryWindow(t("2026-12-12T00:00:00Z"))).toBe(false);
+  });
+  test("window 2 takes entries from 16 Dec 00:00 to 27 Dec 23:59:59 UTC only", () => {
+    expect(windowOf(t("2026-12-11T23:59:59Z"))).toBe(1);
+    expect(windowOf(t("2026-12-12T00:00:00Z"))).toBe(null);
+    expect(windowOf(t("2026-12-15T23:59:59Z"))).toBe(null);
+    expect(windowOf(t("2026-12-16T00:00:00Z"))).toBe(2);
+    expect(windowOf(t("2026-12-27T23:59:59Z"))).toBe(2);
+    expect(windowOf(t("2026-12-28T00:00:00Z"))).toBe(null);
+    expect(inEntryWindow(t("2026-12-20T12:00:00Z"))).toBe(true);
+    expect(inEntryWindow(t("2026-12-14T12:00:00Z"))).toBe(false);
   });
 });
 
