@@ -372,8 +372,9 @@ describe("landing page helpers", () => {
 describe("back navigation", () => {
   test("every page but home has a fallback for Back", () => {
     expect(m.backFallback("home")).toBeNull();
-    expect(m.backFallback("pool")).toEqual({ href: "#tracker", label: "All coins" });
-    for (const v of ["board", "finding", "method"]) expect(m.backFallback(v)).toEqual({ href: "#home", label: "Home" });
+    // main's back-navigation commit (f774124) returns the link alone, not { href, label }.
+    expect(m.backFallback("pool")).toBe("#tracker");
+    for (const v of ["board", "finding", "method"]) expect(m.backFallback(v)).toBe("#home");
   });
 
   test("the trail grows on new pages and shrinks on a step back", () => {
