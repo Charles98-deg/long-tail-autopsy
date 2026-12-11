@@ -18,6 +18,6 @@ It stops by itself on 15 Dec 01:10 UTC. S = 2026-12-08T19:30:01Z. Decisions: `do
 ## Not done
 1. Site has had no code or security review, and was not checked on a real phone or against real data in a browser.
 2. GitHub drawing of the diagrams is unconfirmed: all four pass Mermaid's parser, but my automated browser could not render even trivial diagrams. Please open the architecture page once.
-3. **Before 15 Dec:** the result view lacks figures the method requires (unknown share per arm and the over-15% label, pool-drop and migration share, pool count per arm). Needs a second migration with the scoring script, due 12 Dec 23:59.
+3. **Before 15 Dec:** the scoring script and the result-figures migration are written (DECISIONS item 27). Still to do: apply the migration in Supabase, add the `SCORING_DB_URL` repository secret for the 15 Dec run, and show the new figures on the answer page.
 4. Solana onchain cross-check: not built.
 5. Lookalike search has not run under load yet (all pools so far were created before S).

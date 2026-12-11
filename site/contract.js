@@ -36,6 +36,21 @@ export const RESULT_FIELDS = [
   "snapshot_sha256",
   "scored_at",
   "reveal_at",
+  "claim",
+  "sets_left_out",
+  "trending_pools",
+  "control_pools",
+  "trending_unknown_share",
+  "control_unknown_share",
+  "data_quality_limited",
+  "pool_drop_trending_share",
+  "pool_drop_control_share",
+  "pool_drop_difference",
+  "pool_drop_ci_low",
+  "pool_drop_ci_high",
+  "migration_share_trending",
+  "migration_share_control",
+  "details",
 ];
 
 export const STATUS_FIELDS = [

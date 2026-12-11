@@ -75,6 +75,21 @@ Example (made up):
 | `snapshot_sha256` | text | no | Fingerprint of the scored data |
 | `scored_at` | timestamp with time zone | no | When it was scored |
 | `reveal_at` | timestamp with time zone | no | Before this time the view returns no row |
+| `claim` | text | yes | Claim rule outcome (amendment item 5): exploratory, up, down or not_distinguishable |
+| `sets_left_out` | integer | yes | Matched sets left out of the comparison (no reading in one arm) |
+| `trending_pools` | integer | yes | Trending pools in the scored cohort, all sets included |
+| `control_pools` | integer | yes | Lookalike pools in the scored cohort, all sets included |
+| `trending_unknown_share` | numeric | yes | Fraction 0 to 1 of trending pools whose outcome is unknown |
+| `control_unknown_share` | numeric | yes | Same for lookalikes |
+| `data_quality_limited` | boolean | yes | True when either unknown share is over 15% |
+| `pool_drop_trending_share` | numeric | yes | Fraction 0 to 1 of trending pools whose own pool lost 80%+ (token may live on elsewhere) |
+| `pool_drop_control_share` | numeric | yes | Same for lookalikes |
+| `pool_drop_difference` | numeric | yes | pool_drop_trending_share minus pool_drop_control_share |
+| `pool_drop_ci_low` | numeric | yes | 95% range of the pool-drop difference, low |
+| `pool_drop_ci_high` | numeric | yes | 95% range of the pool-drop difference, high |
+| `migration_share_trending` | numeric | yes | Of trending pool drops, the share where the token kept its money elsewhere |
+| `migration_share_control` | numeric | yes | Same for lookalikes |
+| `details` | jsonb | yes | The full scoring report: secondary outcomes, sensitivities, counts |
 
 Example (made up):
 
@@ -90,7 +105,24 @@ Example (made up):
   "matched_sets": 100,
   "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
   "scored_at": "2026-12-15T02:00:00+00:00",
-  "reveal_at": "2026-12-15T02:00:00+00:00"
+  "reveal_at": "2026-12-15T02:00:00+00:00",
+  "claim": "exploratory",
+  "sets_left_out": 3,
+  "trending_pools": 40,
+  "control_pools": 96,
+  "trending_unknown_share": 0.05,
+  "control_unknown_share": 0.0729,
+  "data_quality_limited": false,
+  "pool_drop_trending_share": 0.55,
+  "pool_drop_control_share": 0.41,
+  "pool_drop_difference": 0.14,
+  "pool_drop_ci_low": -0.02,
+  "pool_drop_ci_high": 0.3,
+  "migration_share_trending": 0.18,
+  "migration_share_control": 0.22,
+  "details": {
+    "note": "made up"
+  }
 }
 ```
 
