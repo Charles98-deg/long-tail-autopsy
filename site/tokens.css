@@ -108,8 +108,8 @@
   --border-focus: 2px;
   --radius-small: 0.625rem;
   --radius-control: 0.875rem;
-  --radius-card: 1.25rem;
-  --radius-feature: 1.75rem;
+  --radius-card: 1rem;
+  --radius-feature: 1rem;
   --radius-pill: 999px;
   --shadow-floating: 0 1rem 2.25rem rgba(4, 2, 20, 0.45);
   --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0.75rem 2rem rgba(4, 2, 20, 0.35);

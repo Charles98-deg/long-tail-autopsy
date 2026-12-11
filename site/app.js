@@ -26,8 +26,9 @@ const h2 = (text, id) => el("h2", id ? { id, tabindex: "-1" } : {}, text);
 const list = (tag, items) => el(tag, {}, ...items.map((i) => el("li", {}, i)));
 const ledger = (pairs) =>
   el("dl", { class: "ledger" }, ...pairs.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
-const outLink = (href, text) => el("a", { class: "tap", href, rel: "noopener noreferrer" }, text);
-const inLink = (href, text) => el("a", { class: "tap", href }, text);
+// Links that leave the site carry an "opens elsewhere" mark; links that move on in the site can carry an arrow.
+const outLink = (href, text) => el("a", { class: "tap", href, rel: "noopener noreferrer" }, text, icon("out", "mark"));
+const inLink = (href, text, mark) => el("a", { class: "tap", href }, text, ...(mark ? [icon(mark, "mark")] : []));
 const badges = (names) => names.map((n) => el("span", { class: n === "Watching" ? "badge" : "badge dashed" }, n));
 
 function copyButton(label, text) {
@@ -74,9 +75,14 @@ const ICONS = {
   compare: [["path", { d: "M4 20h16M7 20V11M12 20V4M17 20v-6" }]],
   clock: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 7v5l3 2" }]],
   lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
+  // Direction marks, drawn in the same 24px grid and stroke as the icons above (no text glyphs).
+  chevron: [["path", { d: "M9 6l6 6-6 6" }]],
+  right: [["path", { d: "M5 12h14M13 6l6 6-6 6" }]],
+  left: [["path", { d: "M19 12H5M11 6l-6 6 6 6" }]],
+  out: [["path", { d: "M7 17L17 7M8 7h9v9" }]],
 };
-function icon(name) {
-  const s = svgEl("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+function icon(name, extra = "") {
+  const s = svgEl("svg", { class: `icon${extra ? ` ${extra}` : ""}`, viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
   for (const [tag, attrs] of ICONS[name]) s.append(svgEl(tag, attrs));
   return s;
 }
@@ -140,12 +146,16 @@ function caseRow(v) {
     cell("Check-ins", el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length}`))),
     cell("Comparisons", el("span", { class: "num small" }, String(v.lookalikes))),
     cell("Group", el("span", { class: v.outside ? "group out" : "group" }, v.outside ? "Shown, not counted" : "Counted")),
-    el("td", { role: "cell", class: "go", "aria-hidden": "true" }, "›"));
+    el("td", { role: "cell", class: "go", "aria-hidden": "true" }, icon("chevron", "mark")));
 }
 
 const COLUMNS = ["Coin", "Joined", "At start", "Latest", "Check-ins", "Comparisons", "Group", ""];
 function frame(caption, ...body) {
-  return el("div", { class: "frame" }, el("div", { class: "table-scroll" },
+  return frameWith({}, caption, ...body);
+}
+// busy: true while the rows are placeholders, so screen readers wait for the real list.
+function frameWith(attrs, caption, ...body) {
+  return el("div", { class: "frame", ...attrs }, el("div", { class: "table-scroll" },
     el("table", { class: "cases", role: "table" },
       el("caption", { class: "sr" }, caption),
       el("thead", { role: "rowgroup" }, el("tr", { role: "row" }, ...COLUMNS.map((c) => el("th", { scope: "col", role: "columnheader" }, c)))),
@@ -159,7 +169,7 @@ function skeletonRows(n = 6) {
 
 function sourceLinks(address) {
   const l = m.links(address);
-  return l && el("div", { class: "links" }, outLink(l.gecko, "See the live chart on GeckoTerminal ↗"), outLink(l.solscan, "Check it on Solscan, the public Solana record ↗"));
+  return l && el("div", { class: "links" }, outLink(l.gecko, "See the live chart on GeckoTerminal"), outLink(l.solscan, "Check it on Solscan, the public Solana record"));
 }
 
 const notInStudy = (address) => [
@@ -231,7 +241,7 @@ function homeView() {
         el("p", { class: "journey-line" }, m.journey(pick)),
         bars(pick),
         note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
-        el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin →")))));
+        el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin", "right")))));
   const answer = el("section", { class: "block answer-band" },
     el("h2", {}, "The big answer: 15 Dec"),
     el("p", { class: "sectionlede" }, "On 15 Dec we publish one answer: of all the coins we followed, how many lost most of their money within three days, compared with similar coins that did not trend."),
@@ -256,7 +266,7 @@ function trackerView() {
     h1("Coins we’re tracking"),
     p("Every young Solana coin that joined CoinGecko’s trending list, newest first, with the money inside it at the start and at its latest check-in, in dollars."),
   ];
-  if (data.board === undefined) return [...head, el("p", { class: "loading" }, "Loading coins."), frame("Loading coins", ...skeletonRows())];
+  if (data.board === undefined) return [...head, el("p", { class: "loading" }, "Loading coins."), frameWith({ "aria-busy": "true" }, "Loading coins", ...skeletonRows())];
   if (data.board === null) return [...head, ...failed("the coin list")];
   const all = views();
   if (!all.length) return [...head, frame("No coins yet", el("tr", {}, el("td", { colspan: COLUMNS.length, class: "empty" },
@@ -404,7 +414,7 @@ function beforeResult() {
     counts(),
     h2("Why there is no running score"),
     p("A score that moves every hour tempts people to stop the moment it looks good. We fixed the rules before any data came in, and the answer is counted once."),
-    p(inLink("#method", "Read how we measure it →")),
+    p(inLink("#method", "Read how we measure it", "right")),
     h2("Timeline (UTC)"),
     ledger([
       ["8 Dec 19:30", "we started watching"],
@@ -446,7 +456,7 @@ function afterResult(row) {
     h2("Download"),
     el("a", { class: "button", download: "trending-autopsy-summary.csv", href: `data:text/csv;charset=utf-8,${encodeURIComponent(r.csv)}` }, "Summary (CSV)"),
     note("Our summary numbers only. CoinGecko’s raw data is not shared."),
-    p(inLink("#method", "How we measure it →")),
+    p(inLink("#method", "How we measure it", "right")),
     glossary(),
   ];
 }
@@ -496,8 +506,8 @@ function methodView() {
       ["Collector code", "7f2d773"],
     ]),
     note("One bug fix to the collector came after the rules were locked and before we started watching; it changed no threshold, group or definition."),
-    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY.md`, "Full method and change log ↗")),
-    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Rule change of 7 Dec, which wins where they differ ↗")),
+    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY.md`, "Full method and change log")),
+    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Rule change of 7 Dec, which wins where they differ")),
     glossary(),
   ];
 }
@@ -509,7 +519,7 @@ let trail = [location.hash || "#home"];
 function backBar(view) {
   const fallback = m.backFallback(view);
   if (!fallback) return null;
-  const back = el("a", { class: "tap backlink", href: fallback }, "← Back");
+  const back = el("a", { class: "tap backlink", href: fallback }, icon("left", "mark lead"), "Back");
   back.addEventListener("click", (event) => {
     if (trail.length > 1) {
       event.preventDefault();

@@ -34,13 +34,13 @@ These values are the only source for colors, gradients, type, spacing, corner ra
 
 | Token | Use |
 | --- | --- |
-| `gradient-brand` (`#C4A1FF` to `#8FB8FF` to `#5EEAD4`) | The headline's key words, countdown and big figures, read check-in dots |
+| `gradient-brand` (`#C4A1FF` to `#8FB8FF` to `#5EEAD4`) | Filled (done) check-in dots only. Never on text: words take a solid colour |
 | `gradient-cta` (`#CDB0FF` to `#BB94FF`) | The primary button only |
 | `gradient-line` | Hairline borders of the hero, the answer band, selected chips, hovered coin cards, and the footer rule |
 | `gradient-glow` | Soft purple and teal light inside the hero and answer band |
 | `gradient-page` | One faint purple glow at the top of every page |
 
-The gradient is brand light only. It is never used to mean gain or loss, and no status depends on colour alone. Text on the primary button is `color-accent-ink` (9 to 1 or more). Gradient text falls back to plain text in forced-colours mode.
+The gradient is brand light only. It is never used to mean gain or loss, and no status depends on colour alone. Text on the primary button is `color-accent-ink` (9 to 1 or more). No text is filled with a gradient (Impeccable bans it); emphasis comes from the solid lilac accent, weight or size.
 
 ### Typography
 
@@ -67,8 +67,10 @@ Responsive layout breaks at `768px` (`48rem`) for tablet and `1024px` (`64rem`) 
 
 ### Shape, elevation, and controls
 
-- Corners: small controls `10px`; buttons and fields `14px`; cards `20px`; feature panels `28px`; pills `999px`.
-- Elevation: a 1px border first; panels add `shadow-card` (a faint top-edge highlight and a soft, diffuse indigo shadow). No outer glows and no background blur, per the VectorLab colour and anti-slop rules.
+- Corners: small controls `10px`; buttons and fields `14px`; cards and feature panels `16px` (Impeccable caps card corners at 12 to 16px); pills `999px`.
+- Elevation: declared once, as a 1px border on a lighter surface. No drop shadows under bordered panels, no outer glows and no background blur, per the Impeccable craft floor and the VectorLab colour and anti-slop rules.
+- Icons: one drawn SVG set on a 24px grid with one stroke (eye, bars, clock, lock, chevron, arrows, opens-elsewhere). No text characters such as arrows or chevrons stand in for icons.
+- The three how-it-works steps on the landing page are a list divided by hairlines, not three identical boxed cards.
 - Primary buttons use `gradient-cta`, a single-hue lilac (no rainbow on buttons), dark ink text, `14px` corners and `52px` height. Secondary buttons use a surface fill, the strong line and primary text, at least `44px` high.
 - A visible 2px accent focus ring with a 4px offset.
 
