@@ -270,7 +270,7 @@ describe("static page", () => {
     expect(css).toMatch(/\.credit[^}]*font-size:\s*var\(--font-size-14\)/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
-    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
+    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://obxkozvwllerfnvrgngh.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
     expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
     expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
     expect(html).not.toContain("data/");
@@ -285,6 +285,10 @@ describe("static page", () => {
   test("robots file and sitemap point at the main address", () => {
     expect(readFileSync(join(root, "site/robots.txt"), "utf8")).toContain("Sitemap: https://trendautopsy.vercel.app/sitemap.xml");
     expect(readFileSync(join(root, "site/sitemap.xml"), "utf8")).toContain("<loc>https://trendautopsy.vercel.app/</loc>");
+  });
+  test("visitor analytics loads from this site only, with no inline script", () => {
+    expect(html).toContain('<script src="insights.js"></script>');
+    expect(html).toContain('<script defer src="/_vercel/insights/script.js"></script>');
   });
   test("lookalikes are described as up to three", () => {
     const src = readFileSync(join(root, "site/app.js"), "utf8");
