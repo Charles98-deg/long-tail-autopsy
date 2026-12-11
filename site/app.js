@@ -19,6 +19,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 const p = (...c) => el("p", {}, ...c);
+const loading = (text) => el("p", { class: "loading" }, text);
 const note = (...c) => el("p", { class: "meta" }, ...c);
 const h1 = (text, cls = "") => el("h1", { class: cls }, text);
 const h2 = (text, id) => el("h2", id ? { id, tabindex: "-1" } : {}, text);
@@ -45,7 +46,7 @@ function copyButton(label, text) {
 function failed(what) {
   const retry = el("button", { type: "button" }, "Try again");
   retry.addEventListener("click", load);
-  return [p(`Could not read ${what}. The fault is in the connection or on our side; it does not mean there is no data.`), retry];
+  return [el("p", { class: "error" }, `Could not read ${what}. The fault is in the connection or on our side; it does not mean there is no data.`), retry];
 }
 
 const views = () => {
@@ -75,7 +76,7 @@ const ICONS = {
   lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
 };
 function icon(name) {
-  const s = svgEl("svg", { class: "icon", viewBox: "0 0 24 24", width: 24, height: 24, "aria-hidden": "true", focusable: "false" });
+  const s = svgEl("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
   for (const [tag, attrs] of ICONS[name]) s.append(svgEl(tag, attrs));
   return s;
 }
@@ -199,18 +200,19 @@ function homeView() {
     liveNumbers(all));
   const cards = el("section", { class: "block" },
     el("h2", {}, "Three steps, one fair answer"),
-    el("ul", { class: "cards" }, ...STEPS.map(([name, title, body]) =>
+    el("ul", { class: "steps" }, ...STEPS.map(([name, title, body]) =>
       el("li", {}, el("span", { class: "step-icon" }, icon(name)), el("h3", {}, title), el("p", {}, body)))));
   const pick = all ? m.storyPick(all) : null;
   const journey = pick && el("section", { class: "block" },
     el("h2", {}, "One real coin, check-in by check-in"),
     el("p", { class: "sectionlede" }, "One coin is not the answer: the study compares many coins with similar ones that did not trend. This is just what we record for each coin, in dollars."),
     el("div", { class: "journey" },
-      el("p", { class: "story-name" }, pick.name),
-      el("p", { class: "journey-line" }, m.journey(pick)),
-      bars(pick),
-      note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
-      el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin →"))));
+      el("div", { class: "journey-layout" },
+        el("p", { class: "story-name" }, pick.name),
+        el("p", { class: "journey-line" }, m.journey(pick)),
+        bars(pick),
+        note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
+        el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin →")))));
   const answer = el("section", { class: "block answer-band" },
     el("h2", {}, "The big answer: 15 Dec"),
     el("p", { class: "sectionlede" }, "On 15 Dec we publish one answer: of all the coins we followed, how many lost most of their money within three days, compared with similar coins that did not trend."),
@@ -233,7 +235,7 @@ function trackerView() {
     h1("Coins we’re tracking"),
     p("Newest first. Each card shows the money inside the coin at the start and at the latest check-in, in dollars."),
   ];
-  if (data.board === undefined) return [...head, p("Loading coins.")];
+  if (data.board === undefined) return [...head, loading("Loading coins.")];
   if (data.board === null) return [...head, ...failed("the coin list")];
   const all = views();
   if (!all.length) return [...head, p(`No coin is being followed yet. We started watching on ${m.utc(m.COLLECTION_START)}; a coin appears here after it joins the trending list and its first reading works.`)];
@@ -277,7 +279,7 @@ function shareButton() {
 
 function poolView(address) {
   if (!address) return [h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
-  if (data.board === undefined) return [h1("Coin"), p("Loading.")];
+  if (data.board === undefined) return [h1("Coin"), loading("Loading.")];
   if (data.board === null) return [h1("Coin"), ...failed("the coin list")];
   const v = views().find((x) => x.address === address);
   if (!v) return [h1("Not tracked"), ...notInStudy(address)];
@@ -314,7 +316,7 @@ function poolView(address) {
 // ---- Finding ----
 
 function counts() {
-  if (data.board === undefined) return p("Loading counts.");
+  if (data.board === undefined) return loading("Loading counts.");
   if (data.board === null) return p("Could not read the coin list, so no counts are shown.");
   if (!data.board.length) return p("No coin is being followed yet.");
   const c = m.followCounts(views());
@@ -397,7 +399,7 @@ function afterResult(row) {
 }
 
 function findingView() {
-  if (data.result === undefined) return [h1("Answer"), p("Loading.")];
+  if (data.result === undefined) return [h1("Answer"), loading("Loading.")];
   return data.result?.length ? afterResult(data.result[0]) : beforeResult();
 }
 
@@ -474,7 +476,8 @@ function render() {
   const route = m.parseRoute(location.hash);
   const build = { home: homeView, board: trackerView, pool: () => poolView(route.address), finding: findingView, method: methodView };
   $("main").dataset.view = route.view;
-  $("main").replaceChildren(...[backBar(route.view), ...build[route.view]()].filter(Boolean));
+  const content = el("div", { class: "view-content" }, ...[backBar(route.view), ...build[route.view]()].filter(Boolean));
+  $("main").replaceChildren(content);
   document.title = route.view === "home" ? TITLES.home : `${TITLES[route.view]} · Trending Autopsy`;
   const here = route.view === "pool" ? "board" : route.view;
   for (const a of document.querySelectorAll("[data-view]")) {
@@ -484,6 +487,8 @@ function render() {
 }
 
 function header() {
+  const theme = getComputedStyle(document.documentElement).getPropertyValue("--color-canvas").trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", theme);
   const row = data.status?.[0];
   const stamp = row ? `Last updated ${m.utc(row.last_run_at)}` : "";
   if ($("stamp").textContent !== stamp) $("stamp").textContent = stamp;
