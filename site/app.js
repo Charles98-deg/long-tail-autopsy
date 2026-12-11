@@ -124,18 +124,37 @@ function bars(v) {
   }));
 }
 
+// One table row per coin (List / Index pattern). Raw dollars only: start and latest side by side.
 function caseRow(v) {
   const last = m.latestRead(v);
-  const comparison = `${v.lookalikes} comparison ${v.lookalikes === 1 ? "coin" : "coins"}`;
-  return el("li", {}, el("a", { class: "coin-card", href: `#pool/${v.address}` },
-    el("span", { class: "case-head" },
-      el("span", { class: "name", title: v.name }, v.name),
-      el("span", { class: v.outside ? "badge dashed" : "badge" }, v.outside ? "Shown, not counted" : "Counted")),
-    el("span", { class: "sub" }, `${v.rank} on the trending list · ${exchange(v.dex)}`),
-    el("span", { class: "pair" },
-      el("span", {}, el("small", {}, "At start"), el("b", {}, v.entry)),
-      el("span", {}, el("small", {}, last ? `Latest (${v.checks[last.slot].label})` : "Latest"), el("b", { class: last ? "" : "none" }, last ? last.text : "not yet"))),
-    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} check-ins · ${comparison}`))));
+  const cell = (label, ...c) => el("td", { role: "cell", "data-label": label }, ...c);
+  return el("tr", { role: "row" },
+    el("th", { scope: "row", role: "rowheader", class: "coin" },
+      el("a", { class: "rowlink", href: `#pool/${v.address}`, title: v.name }, el("span", { class: "name" }, v.name)),
+      el("span", { class: "sub" }, `${v.rank} on the list · ${exchange(v.dex)}`)),
+    cell("Joined", el("span", { class: "when" }, v.entered)),
+    cell("At start", el("b", { class: "num" }, v.entry)),
+    cell(last ? `Latest (${v.checks[last.slot].label})` : "Latest",
+      last ? el("b", { class: "num" }, last.text) : el("span", { class: "none" }, "not yet"),
+      last ? el("span", { class: "sub" }, v.checks[last.slot].label) : null),
+    cell("Check-ins", el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length}`))),
+    cell("Comparisons", el("span", { class: "num small" }, String(v.lookalikes))),
+    cell("Group", el("span", { class: v.outside ? "group out" : "group" }, v.outside ? "Shown, not counted" : "Counted")),
+    el("td", { role: "cell", class: "go", "aria-hidden": "true" }, "›"));
+}
+
+const COLUMNS = ["Coin", "Joined", "At start", "Latest", "Check-ins", "Comparisons", "Group", ""];
+function frame(caption, ...body) {
+  return el("div", { class: "frame" }, el("div", { class: "table-scroll" },
+    el("table", { class: "cases", role: "table" },
+      el("caption", { class: "sr" }, caption),
+      el("thead", { role: "rowgroup" }, el("tr", { role: "row" }, ...COLUMNS.map((c) => el("th", { scope: "col", role: "columnheader" }, c)))),
+      el("tbody", { role: "rowgroup" }, ...body))));
+}
+
+function skeletonRows(n = 6) {
+  return Array.from({ length: n }, () => el("tr", { class: "skeleton", "aria-hidden": "true" },
+    ...COLUMNS.map(() => el("td", {}, el("span", { class: "bone" })))));
 }
 
 function sourceLinks(address) {
@@ -229,37 +248,71 @@ function homeView() {
 // ---- Tracker ----
 
 let filter = "all"; // "all" or "counted"
+let page = 1;
+const PAGE_SIZE = 20;
 
 function trackerView() {
   const head = [
     h1("Coins we’re tracking"),
-    p("Newest first. Each card shows the money inside the coin at the start and at the latest check-in, in dollars."),
+    p("Every young Solana coin that joined CoinGecko’s trending list, newest first, with the money inside it at the start and at its latest check-in, in dollars."),
   ];
-  if (data.board === undefined) return [...head, loading("Loading coins.")];
+  if (data.board === undefined) return [...head, el("p", { class: "loading" }, "Loading coins."), frame("Loading coins", ...skeletonRows())];
   if (data.board === null) return [...head, ...failed("the coin list")];
   const all = views();
-  if (!all.length) return [...head, p(`No coin is being followed yet. We started watching on ${m.utc(m.COLLECTION_START)}; a coin appears here after it joins the trending list and its first reading works.`)];
-  const input = el("input", { id: "find", type: "search", placeholder: "Search by coin name or address", "aria-label": "Search the coins we follow, by name or address", autocomplete: "off", spellcheck: "false" });
-  input.value = query;
+  if (!all.length) return [...head, frame("No coins yet", el("tr", {}, el("td", { colspan: COLUMNS.length, class: "empty" },
+    el("h2", {}, "No coin is being followed yet"),
+    p(`A coin appears here after it joins the trending list and its first reading works. We started watching on ${m.utc(m.COLLECTION_START)}.`),
+    btn("#method", "Read how it works", "secondary"))))];
+
+  const search = el("input", { id: "find", type: "search", placeholder: "Coin name or pool address", autocomplete: "off", spellcheck: "false" });
+  search.value = query;
+  const label = el("label", { class: "search-label", for: "find" }, "Search ", el("kbd", {}, "/"));
   const countedN = all.filter((v) => !v.outside).length;
-  const chips = [["all", `All (${all.length})`], ["counted", `Counted (${countedN})`]].map(([key, label]) => {
-    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(filter === key) }, label);
-    b.addEventListener("click", () => { filter = key; for (const c of chips) c.setAttribute("aria-pressed", String(c === b)); draw(); });
+  const chips = [["all", `All (${all.length})`], ["counted", `Counted (${countedN})`]].map(([key, text]) => {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(filter === key) }, text);
+    b.addEventListener("click", () => { filter = key; page = 1; for (const c of chips) c.setAttribute("aria-pressed", String(c === b)); draw(); });
     return b;
   });
   const results = el("div", { "aria-live": "polite" });
+  const clear = () => { query = ""; search.value = ""; filter = "all"; page = 1; for (const c of chips) c.setAttribute("aria-pressed", String(c === chips[0])); draw(); search.focus(); };
+
   const draw = () => {
     const pool = filter === "counted" ? all.filter((v) => !v.outside) : all;
     const found = m.search(pool, query);
-    if (found.notInStudy) results.replaceChildren(...notInStudy(found.notInStudy));
-    else if (!found.rows.length) results.replaceChildren(p("No coin we follow matches. Paste the full pool address to check whether we follow it."));
-    else results.replaceChildren(
-      el("p", { class: "legend" }, `${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"}. Dots: `, dot("read"), " done  ", dot("not yet due"), " not yet  ", dot("missed (request failed)"), " missed. Order of dots: start, 1h, 6h, 24h, 48h, 72h."),
-      el("ul", { class: "cases" }, ...found.rows.map(caseRow)));
+    if (found.notInStudy) { results.replaceChildren(...notInStudy(found.notInStudy)); return; }
+    if (!found.rows.length) {
+      const reset = el("button", { type: "button" }, "Clear search and filter");
+      reset.addEventListener("click", clear);
+      results.replaceChildren(frame("No matching coins", el("tr", {}, el("td", { colspan: COLUMNS.length, class: "empty" },
+        el("h2", {}, "No coin we follow matches"),
+        p("Paste the full pool address to check whether we follow it, or clear the search to see every coin."),
+        reset))));
+      return;
+    }
+    const pages = Math.max(1, Math.ceil(found.rows.length / PAGE_SIZE));
+    page = Math.min(Math.max(1, page), pages);
+    const shown = found.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const step = (text, to, enabled) => {
+      const b = el("button", { type: "button", class: "pager-btn" }, text);
+      if (!enabled) b.setAttribute("disabled", "");
+      b.addEventListener("click", () => { page = to; draw(); results.querySelector("table")?.scrollIntoView({ block: "start" }); });
+      return b;
+    };
+    const first = (page - 1) * PAGE_SIZE + 1;
+    results.replaceChildren(
+      el("p", { class: "legend" }, "Check-in dots, in order start, 1h, 6h, 24h, 48h, 72h: ", dot("read"), " done ", dot("not yet due"), " not yet ", dot("missed (request failed)"), " missed."),
+      frame(`Coins we follow, newest first, ${found.rows.length} in all`, ...shown.map(caseRow)),
+      el("nav", { class: "pager", "aria-label": "Pages of coins" },
+        el("span", { class: "meta" }, `${first}–${first + shown.length - 1} of ${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"} · newest first`),
+        el("span", { class: "pager-steps" }, step("Previous", page - 1, page > 1), el("span", { class: "meta" }, `Page ${page} of ${pages}`), step("Next", page + 1, page < pages))));
   };
-  input.addEventListener("input", () => { query = input.value; draw(); });
+  search.addEventListener("input", () => { query = search.value; page = 1; draw(); });
   draw();
-  return [...head, el("div", { class: "tools" }, input, el("div", { class: "chips", role: "group", "aria-label": "Which coins to show" }, ...chips)), results, glossary()];
+  return [...head,
+    el("div", { class: "tools" },
+      el("div", { class: "searchbox" }, label, search),
+      el("div", { class: "chips", role: "group", "aria-label": "Which coins to show" }, el("span", { class: "chips-label" }, "Show"), ...chips)),
+    results, glossary()];
 }
 
 // ---- Coin page ----
@@ -545,6 +598,17 @@ async function load() {
   // Do not redraw under someone who is typing.
   if (before !== snapshot() && document.activeElement?.id !== "find") render();
 }
+
+// "/" jumps to the coin search, as on most lists, unless the reader is already typing.
+addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+  const t = event.target;
+  if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const find = document.getElementById("find");
+  if (!find) return;
+  event.preventDefault();
+  find.focus();
+});
 
 addEventListener("hashchange", () => {
   trail = m.nextTrail(trail, location.hash);

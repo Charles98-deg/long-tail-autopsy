@@ -16,7 +16,7 @@ These values are the only source for colors, gradients, type, spacing, corner ra
 | `color-surface` | `#14122B` | Cards, panels |
 | `color-surface-raised` | `#1C1939` | Inputs, chart tracks, hover and selected surfaces |
 | `color-surface-overlay` | `#262249` | Pressed surfaces |
-| `color-glass` | `rgba(11, 10, 26, 0.78)` | Sticky header and phone tab bar, with a 14px blur |
+| `color-chrome` | `#0E0C21` | Sticky header and phone tab bar (opaque, no blur) |
 | `color-line` | `#2D2953` | Dividers and card borders |
 | `color-line-strong` | `#6E66AD` | Control borders (3.3:1 or more on every surface) |
 | `color-text` | `#F5F3FF` | Primary text |
@@ -34,12 +34,13 @@ These values are the only source for colors, gradients, type, spacing, corner ra
 
 | Token | Use |
 | --- | --- |
-| `gradient-brand` (`#C4A1FF` to `#8FB8FF` to `#5EEAD4`) | The headline's key words, the primary button, countdown and big figures, read check-in dots |
+| `gradient-brand` (`#C4A1FF` to `#8FB8FF` to `#5EEAD4`) | The headline's key words, countdown and big figures, read check-in dots |
+| `gradient-cta` (`#CDB0FF` to `#BB94FF`) | The primary button only |
 | `gradient-line` | Hairline borders of the hero, the answer band, selected chips, hovered coin cards, and the footer rule |
 | `gradient-glow` | Soft purple and teal light inside the hero and answer band |
 | `gradient-page` | One faint purple glow at the top of every page |
 
-The gradient is brand light only. It is never used to mean gain or loss, and no status depends on colour alone. Text on the gradient button is `color-accent-ink` (9.2:1 or more at every stop). Gradient text falls back to plain text in forced-colours mode.
+The gradient is brand light only. It is never used to mean gain or loss, and no status depends on colour alone. Text on the primary button is `color-accent-ink` (9 to 1 or more). Gradient text falls back to plain text in forced-colours mode.
 
 ### Typography
 
@@ -67,19 +68,29 @@ Responsive layout breaks at `768px` (`48rem`) for tablet and `1024px` (`64rem`) 
 ### Shape, elevation, and controls
 
 - Corners: small controls `10px`; buttons and fields `14px`; cards `20px`; feature panels `28px`; pills `999px`.
-- Elevation: cards use `shadow-card` (a faint top highlight and a soft indigo shadow). The primary button uses `shadow-glow`, a purple glow, and `shadow-glow-strong` on hover. Hovered coin cards take the glow and a gradient hairline.
-- Primary buttons use the brand gradient, dark ink text, `14px` corners and `52px` height. Secondary buttons use a surface fill, the strong line and primary text, at least `44px` high.
+- Elevation: a 1px border first; panels add `shadow-card` (a faint top-edge highlight and a soft, diffuse indigo shadow). No outer glows and no background blur, per the VectorLab colour and anti-slop rules.
+- Primary buttons use `gradient-cta`, a single-hue lilac (no rainbow on buttons), dark ink text, `14px` corners and `52px` height. Secondary buttons use a surface fill, the strong line and primary text, at least `44px` high.
 - A visible 2px accent focus ring with a 4px offset.
 
 ### Motion
 
-- Durations: `140ms` press, `180ms` hover and state changes, `260ms` page and content entrance, `900ms` per loading-ring turn.
-- Page changes: the new page rises 8px and fades in. Coin cards in the tracker follow in a short stagger (30ms apart, first nine only).
-- Hover (fine pointers only): the primary button and coin cards lift 2px; press scales to 0.98.
-- Loading: a ring in teal and lilac turns.
-- Use the `ease-out` token for entrances and `ease` for hover. Animate only `transform`, `opacity`, colour and shadow.
-- Under `prefers-reduced-motion: reduce`: no movement, no stagger, no lift, no turning ring; pages only fade.
+- Durations: `150ms` press, `200ms` hover and state changes, `300ms` page and content entrance (VectorLab motion tokens). One documented exception: the loading ring turns once per `900ms`, and skeleton bars pulse on the same beat; both stop as soon as data arrives.
+- Page changes: the new page rises 8px and fades in. Tracker rows fade in.
+- Hover (fine pointers only): the primary button lifts 2px; table rows take the raised surface and their chevron turns lilac; press scales to 0.98.
+- Ease-out on entrances, ease on state changes. Movement uses only `transform` and `opacity`.
+- Under `prefers-reduced-motion: reduce`: no movement, no lift, no pulse, no turning ring; pages only fade.
 - Never animate chart bars or numbers while a reader is looking at data.
+
+## Tracker: List / Index pattern
+
+The tracker is the product's main screen and follows the VectorLab List / Index pattern:
+
+- Heading and one sentence; a toolbar with a visibly labelled Search (`/` focuses it) and one Show filter (All / Counted).
+- A table in a visible frame (surface, hairline rows): Coin, Joined, At start, Latest, Check-ins, Comparisons, Group, and a chevron. The coin name is lilac and the whole row is one link to the coin page.
+- Newest first by default. Pagination always shows, 20 coins a page, with readable disabled buttons.
+- Loading shows skeleton rows inside the frame; no coins yet and no matches both stay inside the frame, each with a heading, a sentence and an action (Read how it works / Clear search and filter).
+- Phones (under 768px): each row stacks inside the same frame as a two-column block with small labels; the chevron sits top right. No page-level sideways scroll.
+- Start and latest are raw dollar readings side by side. Nothing computes or colours a change.
 
 ## Responsive surfaces
 
