@@ -206,7 +206,7 @@ export function storyPick(views) {
 }
 
 const SLOT_MS = 15 * 60 * 1000; // the watcher runs on :00 :15 :30 :45
-export const SEAL_BOARD = "The final answer is locked until 15 Dec 2026, 01:15 UTC";
+export const SEAL_BOARD = "The results are locked until 15 Dec 2026, 01:15 UTC";
 export const SEAL_POOL = "No verdict on a single coin";
 
 // A coin is being watched while at least one of its check-ins is still not yet due.

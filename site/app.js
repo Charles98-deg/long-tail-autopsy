@@ -26,8 +26,9 @@ const h2 = (text, id) => el("h2", id ? { id, tabindex: "-1" } : {}, text);
 const list = (tag, items) => el(tag, {}, ...items.map((i) => el("li", {}, i)));
 const ledger = (pairs) =>
   el("dl", { class: "ledger" }, ...pairs.map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v))));
-const outLink = (href, text) => el("a", { class: "tap", href, rel: "noopener noreferrer" }, text);
-const inLink = (href, text) => el("a", { class: "tap", href }, text);
+// Links that leave the site carry an "opens elsewhere" mark; links that move on in the site can carry an arrow.
+const outLink = (href, text) => el("a", { class: "tap", href, rel: "noopener noreferrer" }, text, icon("out", "mark"));
+const inLink = (href, text, mark) => el("a", { class: "tap", href }, text, ...(mark ? [icon(mark, "mark")] : []));
 const badges = (names) => names.map((n) => el("span", { class: n === "Watching" ? "badge" : "badge dashed" }, n));
 
 function copyButton(label, text) {
@@ -74,9 +75,14 @@ const ICONS = {
   compare: [["path", { d: "M4 20h16M7 20V11M12 20V4M17 20v-6" }]],
   clock: [["circle", { cx: 12, cy: 12, r: 9 }], ["path", { d: "M12 7v5l3 2" }]],
   lock: [["rect", { x: 5, y: 11, width: 14, height: 9, rx: 2 }], ["path", { d: "M8 11V8a4 4 0 0 1 8 0v3" }]],
+  // Direction marks, drawn in the same 24px grid and stroke as the icons above (no text glyphs).
+  chevron: [["path", { d: "M9 6l6 6-6 6" }]],
+  right: [["path", { d: "M5 12h14M13 6l6 6-6 6" }]],
+  left: [["path", { d: "M19 12H5M11 6l-6 6 6 6" }]],
+  out: [["path", { d: "M7 17L17 7M8 7h9v9" }]],
 };
-function icon(name) {
-  const s = svgEl("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+function icon(name, extra = "") {
+  const s = svgEl("svg", { class: `icon${extra ? ` ${extra}` : ""}`, viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
   for (const [tag, attrs] of ICONS[name]) s.append(svgEl(tag, attrs));
   return s;
 }
@@ -124,23 +130,46 @@ function bars(v) {
   }));
 }
 
+// One table row per coin (List / Index pattern). Raw dollars only: start and latest side by side.
 function caseRow(v) {
   const last = m.latestRead(v);
-  const comparison = `${v.lookalikes} comparison ${v.lookalikes === 1 ? "coin" : "coins"}`;
-  return el("li", {}, el("a", { class: "coin-card", href: `#pool/${v.address}` },
-    el("span", { class: "case-head" },
-      el("span", { class: "name", title: v.name }, v.name),
-      el("span", { class: v.outside ? "badge dashed" : "badge" }, v.outside ? "Shown, not counted" : "Counted")),
-    el("span", { class: "sub" }, `${v.rank} on the trending list · ${exchange(v.dex)}`),
-    el("span", { class: "pair" },
-      el("span", {}, el("small", {}, "At start"), el("b", {}, v.entry)),
-      el("span", {}, el("small", {}, last ? `Latest (${v.checks[last.slot].label})` : "Latest"), el("b", { class: last ? "" : "none" }, last ? last.text : "not yet"))),
-    el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length} check-ins · ${comparison}`))));
+  const cell = (label, ...c) => el("td", { role: "cell", "data-label": label }, ...c);
+  return el("tr", { role: "row" },
+    el("th", { scope: "row", role: "rowheader", class: "coin" },
+      el("a", { class: "rowlink", href: `#pool/${v.address}`, title: v.name }, el("span", { class: "name" }, v.name)),
+      el("span", { class: "sub" }, `${v.rank} on the list · ${exchange(v.dex)}`)),
+    cell("Joined", el("span", { class: "when" }, v.entered)),
+    cell("At start", el("b", { class: "num" }, v.entry)),
+    cell(last ? `Latest (${v.checks[last.slot].label})` : "Latest",
+      last ? el("b", { class: "num" }, last.text) : el("span", { class: "none" }, "not yet"),
+      last ? el("span", { class: "sub" }, v.checks[last.slot].label) : null),
+    cell("Check-ins", el("span", { class: "dotline" }, dots(v), el("span", { class: "count" }, `${v.read} of ${v.checks.length}`))),
+    cell("Comparisons", el("span", { class: "num small" }, String(v.lookalikes))),
+    cell("Group", el("span", { class: v.outside ? "group out" : "group" }, v.outside ? "Shown, not counted" : "Counted")),
+    el("td", { role: "cell", class: "go", "aria-hidden": "true" }, icon("chevron", "mark")));
+}
+
+const COLUMNS = ["Coin", "Joined", "At start", "Latest", "Check-ins", "Comparisons", "Group", ""];
+function frame(caption, ...body) {
+  return frameWith({}, caption, ...body);
+}
+// busy: true while the rows are placeholders, so screen readers wait for the real list.
+function frameWith(attrs, caption, ...body) {
+  return el("div", { class: "frame", ...attrs }, el("div", { class: "table-scroll" },
+    el("table", { class: "cases", role: "table" },
+      el("caption", { class: "sr" }, caption),
+      el("thead", { role: "rowgroup" }, el("tr", { role: "row" }, ...COLUMNS.map((c) => el("th", { scope: "col", role: "columnheader" }, c)))),
+      el("tbody", { role: "rowgroup" }, ...body))));
+}
+
+function skeletonRows(n = 6) {
+  return Array.from({ length: n }, () => el("tr", { class: "skeleton", "aria-hidden": "true" },
+    ...COLUMNS.map(() => el("td", {}, el("span", { class: "bone" })))));
 }
 
 function sourceLinks(address) {
   const l = m.links(address);
-  return l && el("div", { class: "links" }, outLink(l.gecko, "See the live chart on GeckoTerminal ↗"), outLink(l.solscan, "Check it on Solscan, the public Solana record ↗"));
+  return l && el("div", { class: "links" }, outLink(l.gecko, "See the live chart on GeckoTerminal"), outLink(l.solscan, "Check it on Solscan, the public Solana record"));
 }
 
 const notInStudy = (address) => [
@@ -152,7 +181,7 @@ const notInStudy = (address) => [
 
 function countdownEl() {
   const cell = (key, label) => el("div", {}, el("b", { "data-cd": key }, "0"), el("span", {}, label));
-  const box = el("div", { class: "countdown", role: "timer", "aria-label": "Time until the answer is counted" },
+  const box = el("div", { class: "countdown", role: "timer", "aria-label": "Time until the first results are counted" },
     cell("days", "days"), cell("hours", "hours"), cell("minutes", "minutes"), cell("seconds", "seconds"));
   tickCountdowns(box);
   return box;
@@ -168,7 +197,7 @@ function tickCountdowns(root = document) {
 function calendarLink() {
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Trending Autopsy//EN", "BEGIN:VEVENT", "UID:answer-2026-12-15@trending-autopsy",
     "DTSTAMP:20261210T000000Z", "DTSTART:20261215T011500Z", "DTEND:20261215T061500Z",
-    "SUMMARY:Trending Autopsy: the answer is counted", `DESCRIPTION:One count of every Solana coin we followed. ${location.origin}${location.pathname}#answer`,
+    "SUMMARY:Trending Autopsy: first results are counted", `DESCRIPTION:One count of every Solana coin we followed. ${location.origin}${location.pathname}#answer`,
     "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   return el("a", { class: "btn secondary", download: "trending-autopsy-answer.ics", href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}` }, "Add 15 Dec to my calendar");
 }
@@ -178,7 +207,7 @@ function calendarLink() {
 const STEPS = [
   ["watch", "Watch", "Every 15 minutes we check CoinGecko’s list of Solana coins that are suddenly popular, and note how much money is inside each one."],
   ["compare", "Compare", "For each popular coin we pick up to three similar coins that did not trend, as a fair comparison."],
-  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. On 15 Dec we count them all, once, and publish the answer."],
+  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. On 15 Dec we count them all, once, and publish the first results."],
 ];
 
 function liveNumbers(all) {
@@ -188,18 +217,18 @@ function liveNumbers(all) {
   return el("div", { class: "stats" },
     num(c ? String(c.pools) : "…", "coins followed"),
     num(c ? String(c.read) : "…", "check-ins done"),
-    num(cd.done ? "Today" : String(cd.days), cd.done ? "the answer is counted" : cd.days === 1 ? "day until the answer" : "days until the answer"));
+    num(cd.done ? "Today" : String(cd.days), cd.done ? "first results are counted" : cd.days === 1 ? "day until first results" : "days until first results"));
 }
 
 function homeView() {
   const all = Array.isArray(data.board) ? views() : null;
   const hero = el("section", { class: "hero" },
-    el("h1", {}, "See what happens to Solana coins ", grad("after they trend"), "."),
-    el("p", { class: "lede" }, "We follow every young Solana coin that trends on CoinGecko for three days, and compare it with similar coins that didn’t."),
+    el("h1", {}, "Do Solana coins get drained ", grad("after they trend"), "?"),
+    el("p", { class: "lede" }, "If you buy a coin when it trends on CoinGecko, how likely is it to lose 80% or more of the money inside it within 3 days? We follow every young Solana coin that trends for three days, next to similar coins that didn’t, and count the difference."),
     el("div", { class: "actions" }, btn("#tracker", "Open tracker"), btn("#method", "How it works", "secondary")),
     liveNumbers(all));
   const cards = el("section", { class: "block" },
-    el("h2", {}, "Three steps, one fair answer"),
+    el("h2", {}, "Three steps, one fair comparison"),
     el("ul", { class: "steps" }, ...STEPS.map(([name, title, body]) =>
       el("li", {}, el("span", { class: "step-icon" }, icon(name)), el("h3", {}, title), el("p", {}, body)))));
   const pick = all ? m.storyPick(all) : null;
@@ -212,10 +241,11 @@ function homeView() {
         el("p", { class: "journey-line" }, m.journey(pick)),
         bars(pick),
         note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
-        el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin →")))));
+        el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin", "right")))));
   const answer = el("section", { class: "block answer-band" },
-    el("h2", {}, "The big answer: 15 Dec"),
-    el("p", { class: "sectionlede" }, "On 15 Dec we publish one answer: of all the coins we followed, how many lost most of their money within three days, compared with similar coins that did not trend."),
+    el("h2", {}, "First results: 15 Dec"),
+    el("p", { class: "sectionlede" }, "On 15 Dec we count every coin once and publish the first results: how many trending coins lost 80% or more of their money within three days, next to similar coins that did not trend."),
+    el("p", { class: "sectionlede" }, "A firm yes or no needs at least 100 trending coins with comparison coins. With fewer, we publish the numbers as an early read and make no claim either way."),
     countdownEl(),
     seal(m.SEAL_BOARD),
     el("div", { class: "actions" }, btn("#answer", "What we will publish"), calendarLink()));
@@ -229,37 +259,71 @@ function homeView() {
 // ---- Tracker ----
 
 let filter = "all"; // "all" or "counted"
+let page = 1;
+const PAGE_SIZE = 20;
 
 function trackerView() {
   const head = [
     h1("Coins we’re tracking"),
-    p("Newest first. Each card shows the money inside the coin at the start and at the latest check-in, in dollars."),
+    p("Every young Solana coin that joined CoinGecko’s trending list, newest first, with the money inside it at the start and at its latest check-in, in dollars."),
   ];
-  if (data.board === undefined) return [...head, loading("Loading coins.")];
+  if (data.board === undefined) return [...head, el("p", { class: "loading" }, "Loading coins."), frameWith({ "aria-busy": "true" }, "Loading coins", ...skeletonRows())];
   if (data.board === null) return [...head, ...failed("the coin list")];
   const all = views();
-  if (!all.length) return [...head, p(`No coin is being followed yet. We started watching on ${m.utc(m.COLLECTION_START)}; a coin appears here after it joins the trending list and its first reading works.`)];
-  const input = el("input", { id: "find", type: "search", placeholder: "Search by coin name or address", "aria-label": "Search the coins we follow, by name or address", autocomplete: "off", spellcheck: "false" });
-  input.value = query;
+  if (!all.length) return [...head, frame("No coins yet", el("tr", {}, el("td", { colspan: COLUMNS.length, class: "empty" },
+    el("h2", {}, "No coin is being followed yet"),
+    p(`A coin appears here after it joins the trending list and its first reading works. We started watching on ${m.utc(m.COLLECTION_START)}.`),
+    btn("#method", "Read how it works", "secondary"))))];
+
+  const search = el("input", { id: "find", type: "search", placeholder: "Coin name or pool address", autocomplete: "off", spellcheck: "false" });
+  search.value = query;
+  const label = el("label", { class: "search-label", for: "find" }, "Search ", el("kbd", {}, "/"));
   const countedN = all.filter((v) => !v.outside).length;
-  const chips = [["all", `All (${all.length})`], ["counted", `Counted (${countedN})`]].map(([key, label]) => {
-    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(filter === key) }, label);
-    b.addEventListener("click", () => { filter = key; for (const c of chips) c.setAttribute("aria-pressed", String(c === b)); draw(); });
+  const chips = [["all", `All (${all.length})`], ["counted", `Counted (${countedN})`]].map(([key, text]) => {
+    const b = el("button", { type: "button", class: "chip", "aria-pressed": String(filter === key) }, text);
+    b.addEventListener("click", () => { filter = key; page = 1; for (const c of chips) c.setAttribute("aria-pressed", String(c === b)); draw(); });
     return b;
   });
   const results = el("div", { "aria-live": "polite" });
+  const clear = () => { query = ""; search.value = ""; filter = "all"; page = 1; for (const c of chips) c.setAttribute("aria-pressed", String(c === chips[0])); draw(); search.focus(); };
+
   const draw = () => {
     const pool = filter === "counted" ? all.filter((v) => !v.outside) : all;
     const found = m.search(pool, query);
-    if (found.notInStudy) results.replaceChildren(...notInStudy(found.notInStudy));
-    else if (!found.rows.length) results.replaceChildren(p("No coin we follow matches. Paste the full pool address to check whether we follow it."));
-    else results.replaceChildren(
-      el("p", { class: "legend" }, `${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"}. Dots: `, dot("read"), " done  ", dot("not yet due"), " not yet  ", dot("missed (request failed)"), " missed. Order of dots: start, 1h, 6h, 24h, 48h, 72h."),
-      el("ul", { class: "cases" }, ...found.rows.map(caseRow)));
+    if (found.notInStudy) { results.replaceChildren(...notInStudy(found.notInStudy)); return; }
+    if (!found.rows.length) {
+      const reset = el("button", { type: "button" }, "Clear search and filter");
+      reset.addEventListener("click", clear);
+      results.replaceChildren(frame("No matching coins", el("tr", {}, el("td", { colspan: COLUMNS.length, class: "empty" },
+        el("h2", {}, "No coin we follow matches"),
+        p("Paste the full pool address to check whether we follow it, or clear the search to see every coin."),
+        reset))));
+      return;
+    }
+    const pages = Math.max(1, Math.ceil(found.rows.length / PAGE_SIZE));
+    page = Math.min(Math.max(1, page), pages);
+    const shown = found.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const step = (text, to, enabled) => {
+      const b = el("button", { type: "button", class: "pager-btn" }, text);
+      if (!enabled) b.setAttribute("disabled", "");
+      b.addEventListener("click", () => { page = to; draw(); results.querySelector("table")?.scrollIntoView({ block: "start" }); });
+      return b;
+    };
+    const first = (page - 1) * PAGE_SIZE + 1;
+    results.replaceChildren(
+      el("p", { class: "legend" }, "Check-in dots, in order start, 1h, 6h, 24h, 48h, 72h: ", dot("read"), " done ", dot("not yet due"), " not yet ", dot("missed (request failed)"), " missed."),
+      frame(`Coins we follow, newest first, ${found.rows.length} in all`, ...shown.map(caseRow)),
+      el("nav", { class: "pager", "aria-label": "Pages of coins" },
+        el("span", { class: "meta" }, `${first}–${first + shown.length - 1} of ${found.rows.length} ${found.rows.length === 1 ? "coin" : "coins"} · newest first`),
+        el("span", { class: "pager-steps" }, step("Previous", page - 1, page > 1), el("span", { class: "meta" }, `Page ${page} of ${pages}`), step("Next", page + 1, page < pages))));
   };
-  input.addEventListener("input", () => { query = input.value; draw(); });
+  search.addEventListener("input", () => { query = search.value; page = 1; draw(); });
   draw();
-  return [...head, el("div", { class: "tools" }, input, el("div", { class: "chips", role: "group", "aria-label": "Which coins to show" }, ...chips)), results, glossary()];
+  return [...head,
+    el("div", { class: "tools" },
+      el("div", { class: "searchbox" }, label, search),
+      el("div", { class: "chips", role: "group", "aria-label": "Which coins to show" }, el("span", { class: "chips-label" }, "Show"), ...chips)),
+    results, glossary()];
 }
 
 // ---- Coin page ----
@@ -333,8 +397,9 @@ function counts() {
 
 function beforeResult() {
   return [
-    h1("The answer: 15 December"),
-    p("On 15 Dec we count every coin we followed, once, and publish one answer."),
+    h1("First results: 15 December"),
+    p("On 15 Dec we count every coin we followed, once, and publish the first results."),
+    p("A firm yes or no needs at least 100 trending coins with comparison coins. With fewer, we publish the numbers as an early read, labelled as such, and make no claim either way."),
     seal(m.SEAL_BOARD),
     countdownEl(),
     el("div", { class: "actions" }, calendarLink()),
@@ -351,7 +416,7 @@ function beforeResult() {
     counts(),
     h2("Why there is no running score"),
     p("A score that moves every hour tempts people to stop the moment it looks good. We fixed the rules before any data came in, and the answer is counted once."),
-    p(inLink("#method", "Read how we measure it →")),
+    p(inLink("#method", "Read how we measure it", "right")),
     h2("Timeline (UTC)"),
     ledger([
       ["8 Dec 19:30", "we started watching"],
@@ -393,7 +458,7 @@ function afterResult(row) {
     h2("Download"),
     el("a", { class: "button", download: "trending-autopsy-summary.csv", href: `data:text/csv;charset=utf-8,${encodeURIComponent(r.csv)}` }, "Summary (CSV)"),
     note("Our summary numbers only. CoinGecko’s raw data is not shared."),
-    p(inLink("#method", "How we measure it →")),
+    p(inLink("#method", "How we measure it", "right")),
     glossary(),
   ];
 }
@@ -443,8 +508,8 @@ function methodView() {
       ["Collector code", "7f2d773"],
     ]),
     note("One bug fix to the collector came after the rules were locked and before we started watching; it changed no threshold, group or definition."),
-    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY.md`, "Full method and change log ↗")),
-    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Rule change of 7 Dec, which wins where they differ ↗")),
+    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY.md`, "Full method and change log")),
+    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Rule change of 7 Dec, which wins where they differ")),
     glossary(),
   ];
 }
@@ -456,7 +521,7 @@ let trail = [location.hash || "#home"];
 function backBar(view) {
   const fallback = m.backFallback(view);
   if (!fallback) return null;
-  const back = el("a", { class: "tap backlink", href: fallback }, "← Back");
+  const back = el("a", { class: "tap backlink", href: fallback }, icon("left", "mark lead"), "Back");
   back.addEventListener("click", (event) => {
     if (trail.length > 1) {
       event.preventDefault();
@@ -545,6 +610,17 @@ async function load() {
   // Do not redraw under someone who is typing.
   if (before !== snapshot() && document.activeElement?.id !== "find") render();
 }
+
+// "/" jumps to the coin search, as on most lists, unless the reader is already typing.
+addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+  const t = event.target;
+  if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const find = document.getElementById("find");
+  if (!find) return;
+  event.preventDefault();
+  find.focus();
+});
 
 addEventListener("hashchange", () => {
   trail = m.nextTrail(trail, location.hash);

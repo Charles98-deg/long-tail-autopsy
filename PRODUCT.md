@@ -32,7 +32,7 @@ Visitors may arrive on a phone from a shared coin link or enter through the land
 
 ## Brand Commitments
 
-Keep the Trending Autopsy name and plain, factual voice. The owner selected the Orbit Data Desk direction for this redesign.
+Keep the Trending Autopsy name and plain, factual voice. The owner chose the "Solana gradient" look on 11 Dec 2026; root `DESIGN.md` is the design source.
 
 ## Evidence on Hand
 
