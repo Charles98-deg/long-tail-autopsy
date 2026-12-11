@@ -78,6 +78,6 @@ def test_each_fault_fails(world, key, value, word):
 def test_after_the_study_the_timer_is_off_and_the_result_is_public(world):
     state, run = world
     state["result"] = [{"difference": 0.1}]
-    done = run("2026-12-15T09:00:00+00:00")
+    done = run("2026-12-31T09:00:00+00:00")
     assert done.returncode == 0, done.stdout
     assert done.stdout.count("SKIP") == 2

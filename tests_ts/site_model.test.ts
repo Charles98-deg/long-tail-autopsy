@@ -115,6 +115,11 @@ describe("coin's own links", () => {
 });
 
 describe("statuses", () => {
+  test("window 2 coins carry a Window 2 badge; window 1 coins do not", () => {
+    expect(m.poolView(row({ t0: "2026-12-17T10:00:00Z" }), NOW).badges).toContain("Window 2");
+    expect(m.poolView(row({ t0: "2026-12-17T10:00:00Z" }), NOW).window).toBe(2);
+    expect(m.poolView(row({ t0: "2026-12-10T10:00:00Z" }), NOW).badges).not.toContain("Window 2");
+  });
   const badges = (over: Record<string, unknown>) => m.poolView(row(over), NOW).badges;
   const allRead = Object.fromEntries(
     ["1h", "6h", "24h", "48h", "72h"].map((h) => [`chk_${h}_state`, "read"]));
@@ -242,7 +247,7 @@ describe("stale banner", () => {
     expect(m.banner(status({ last_status: "failed" }), at("2026-12-09T17:01:00Z"))).toContain("failed");
   });
   test("after collection ends it says so", () => {
-    expect(m.banner(status({ last_run_at: "2026-12-15T01:00:00Z" }), at("2026-12-20T00:00:00Z"))).toContain("ended");
+    expect(m.banner(status({ last_run_at: "2026-12-31T01:00:00Z" }), at("2026-12-31T12:00:00Z"))).toContain("ended");
   });
 });
 
@@ -369,8 +374,8 @@ describe("board top: live line, seals, case numbers", () => {
   });
 
   test("after collection ends the line says closed", () => {
-    const l = m.liveLine(status(), [waiting], Date.parse("2026-12-15T02:00:00Z"));
-    expect(l).toEqual({ live: false, text: "○ CLOSED · collection ended 15 Dec 2026" });
+    const l = m.liveLine(status(), [waiting], Date.parse("2026-12-31T02:00:00Z"));
+    expect(l).toEqual({ live: false, text: "○ CLOSED · collection ended 31 Dec 2026" });
   });
 
   test("case numbers follow entry order and ignore the row order", () => {

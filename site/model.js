@@ -6,7 +6,9 @@ const HOURS = [1, 6, 24, 48, 72];
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const COLLECTION_START = "2026-12-08T19:30:01Z";
-const COLLECTION_END = Date.parse("2026-12-15T01:00:00Z");
+const COLLECTION_END = Date.parse("2026-12-31T01:00:00Z");
+// Window 2: rolling rules v1 (docs/METHODOLOGY_AMENDMENT_2026-12-12_ROLLING.md), never pooled with window 1.
+export const W2_START = Date.parse("2026-12-15T01:15:00Z");
 const STALE_MS = 30 * 60 * 1000;
 const MIN_SETS = 100;
 
@@ -90,7 +92,9 @@ export function poolView(row, now) {
     entry: money(row.l0_usd) ?? "—",
     share: Number.isFinite(w) ? `${Math.round(w * 100)}%` : "—",
     outside,
+    window: t0 >= W2_START ? 2 : 1,
     badges: [
+      t0 >= W2_START && "Window 2",
       waiting > 0 && "Watching",
       missed > 0 && "Missed check-in",
       outside && "Shown, not counted",
@@ -186,7 +190,7 @@ export function banner(status, now) {
   const notes = [];
   if (now - last > STALE_MS) {
     notes.push(now > COLLECTION_END
-      ? `Collection for this study ended on 15 Dec 2026. Last update ${utc(status.last_run_at)}.`
+      ? `Collection ended on 31 Dec 2026. Last update ${utc(status.last_run_at)}.`
       : `Data may be out of date: the last update was ${Math.floor((now - last) / 60000)} minutes ago (${utc(status.last_run_at)}).`);
   }
   if (status.last_status === "failed") notes.push("The last scheduled check failed.");
@@ -225,7 +229,7 @@ export function caseNumbers(rows) {
 // views: pool views, or null while the board is unknown. Shape and words differ
 // between the live and not-live states, so colour is never the only signal.
 export function liveLine(status, views, now) {
-  if (now > COLLECTION_END) return { live: false, text: "○ CLOSED · collection ended 15 Dec 2026" };
+  if (now > COLLECTION_END) return { live: false, text: "○ CLOSED · collection ended 31 Dec 2026" };
   if (!status) return { live: false, text: "○ NOT LIVE · no update yet" };
   const last = Date.parse(status.last_run_at);
   if (Number.isNaN(last)) return { live: false, text: "○ NOT LIVE · update time unknown" };

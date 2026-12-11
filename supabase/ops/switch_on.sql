@@ -16,5 +16,6 @@ select cron.schedule('collector-tick', '*/15 * * * *', $job$
     timeout_milliseconds := 150000)
 $job$);
 
--- Amendment item 2: runs continue to 15 Dec 01:00 UTC, then stop by themselves.
-select cron.schedule('collector-stop', '10 1 15 12 *', $job$ select cron.unschedule('collector-tick') $job$);
+-- Amendment item 2 stopped runs on 15 Dec; window 2 (docs/WINDOW_2.md) moves the stop to
+-- 31 Dec 01:10 UTC, before the CoinGecko key ends. Window 1 data is frozen at 15 Dec 01:00 in code.
+select cron.schedule('collector-stop', '10 1 31 12 *', $job$ select cron.unschedule('collector-tick') $job$);

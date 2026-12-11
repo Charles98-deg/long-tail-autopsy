@@ -110,6 +110,12 @@ Review these after. Each line: what, then why.
 - **Checked:** 171 Python tests and 158 site tests pass. The migrations were applied to a throwaway local PostgreSQL 16, made-up rows were loaded into the real table shapes, and the real database path was run with the clock set to 15 Dec 02:00 UTC: it wrote one row, a second run stopped, and the anonymous role saw no row before the reveal time.
 - **Second review:** the Gemini bridge was not available in the session that wrote this; the owner decides how it is reviewed before merge.
 
+## 28. Window 2 and the 31 Dec stop (11 Dec 2026, draft; superseded by item 31 and the rolling rules of 12 Dec)
+- **Owner's instruction (11 Dec):** keep the watcher running to 31 Dec, and run a second study window that is counted on its own. Written up as a draft in `docs/WINDOW_2.md`; it needs the owner's approval before 16 Dec 00:00 UTC.
+- **Code:** `schedule.ts` adds window 2 (entries 16 Dec 00:00 to 27 Dec 23:59:59 UTC) beside window 1; `select.ts` stops lookalike censoring from changing window-1 rows after 15 Dec 01:00 UTC; `supabase/ops/extend_to_31dec.sql` moves the stop to 31 Dec 01:10 UTC; the site shows a "Window 2" badge and says collection ends 31 Dec; the health check runs to 31 Dec.
+- **Not changed:** the 15 Dec scoring script and its run, every window-1 rule, the call guard.
+- **Not built yet:** the window-2 counting run (due before any window-2 outcome is viewed, and before 31 Dec). No database test of the censoring freeze was run here (no local Supabase stack in this session).
+
 ## 29. Coin links and pool creation time (11 Dec 2026)
 - **Owner's instruction (11 Dec, from a tester's feedback):** show each coin's own links (website, X, Telegram), and how much went into the pool when it was created.
 - **Built:** the coin page reads `GET /networks/solana/pools/{address}/info` from GeckoTerminal's keyless public API in the visitor's browser, once per coin, and shows the non-SOL token's website, X, Telegram and Discord links. Each link is checked for shape (https only, no login parts, handles by pattern, Discord on discord.gg or discord.com only) and labelled "not checked, not advice". CSP `connect-src` adds `https://api.geckoterminal.com`. If the read fails, the page says so and points to the GeckoTerminal link already there. Not stored, not scored, no sentiment or score.

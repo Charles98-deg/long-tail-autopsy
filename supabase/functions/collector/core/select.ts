@@ -6,7 +6,7 @@ import {
 } from "./match.ts";
 import { type Listed, parseList, type PoolReading } from "./parse.ts";
 import { batches, entryDecision, listExclusion } from "./rules.ts";
-import { CHECK_HOURS, inEntryWindow } from "./schedule.ts";
+import { CHECK_HOURS, inEntryWindow, W1_FROZEN_AFTER_RUN, W2_START } from "./schedule.ts";
 import type { CgResult } from "./http.ts";
 import type { Db } from "./tick.ts";
 
@@ -49,6 +49,8 @@ export async function censor(db: Db, kind: string): Promise<void> {
           or (l.base_token = c.base_token and l.pool <> c.pool))
       join collector.runs r on r.run_id = l.run_id and r.kind = e.kind
       where c.censored_run_id is null
+        -- Window 1 is frozen once its runs were due to stop: later listings never touch it.
+        and (e.t0 >= ${W2_START}::timestamptz or l.run_id <= ${W1_FROZEN_AFTER_RUN})
       group by c.event_id, c.pool)
     update collector.controls c set censored_run_id = hit.run_id
     from hit where c.event_id = hit.event_id and c.pool = hit.pool and c.censored_run_id is null`;
