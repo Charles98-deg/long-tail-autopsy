@@ -177,6 +177,21 @@ describe("search and routes", () => {
     expect(m.parseRoute("#pool/<script>")).toEqual({ view: "pool", address: null });
     expect(m.parseRoute("#whatever")).toEqual({ view: "home" });
   });
+
+  test("back fallbacks stay on this site", () => {
+    expect(m.backFallback("pool")).toBe("#tracker");
+    for (const view of ["board", "finding", "method"]) expect(m.backFallback(view)).toBe("#home");
+    expect(m.backFallback("home")).toBeNull();
+  });
+
+  test("route trail returns to the preceding in-site page", () => {
+    const trail = ["#home"];
+    const tracker = m.nextTrail(trail, "#tracker");
+    const coin = m.nextTrail(tracker, `#pool/${A}`);
+    expect(m.nextTrail(coin, "#tracker")).toEqual(tracker);
+    expect(m.nextTrail([`#pool/${A}`], "#home")).toEqual([`#pool/${A}`, "#home"]);
+    expect(m.nextTrail(["#home"], "#tracker")).toEqual(["#home", "#tracker"]);
+  });
 });
 
 describe("stale banner", () => {

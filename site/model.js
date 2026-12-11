@@ -138,22 +138,19 @@ export function parseRoute(hash) {
   return { view: "home" };
 }
 
-// Back navigation. Where "Back" goes when the visitor has no earlier page on
-// this site (they opened a shared link): a coin goes to the coin list, every
-// other page goes home. The home page shows no back bar.
+// Internal destination for a page opened directly from a shared link.
 export function backFallback(view) {
   if (view === "home") return null;
-  return view === "pool" ? { href: "#tracker", label: "All coins" } : { href: "#home", label: "Home" };
+  return view === "pool" ? "#tracker" : "#home";
 }
 
-// The pages visited on this site in this tab, oldest first. A hash change that
-// lands on the page before the current one is a step back; anything else is a
-// step forward. Kept short so it never grows without bound.
+// Track this tab's in-site route trail so Back never follows the browser to an
+// external referrer. A route already earlier in the trail steps back to it.
 export function nextTrail(trail, hash, max = 50) {
-  const h = hash || "#home";
-  if (trail.length >= 2 && trail[trail.length - 2] === h) return trail.slice(0, -1);
-  if (trail[trail.length - 1] === h) return trail;
-  return [...trail, h].slice(-max);
+  const route = hash || "#home";
+  if (trail.length > 1 && trail[trail.length - 2] === route) return trail.slice(0, -1);
+  if (trail[trail.length - 1] === route) return trail;
+  return [...trail, route].slice(-max);
 }
 
 // The day the one answer is counted. The same moment the lock badge names.
@@ -278,4 +275,130 @@ export function resultView(r) {
     "",
   ].join("\n");
   return view;
+}
+
+// ---- Autopsy (display feature; docs/AUTOPSY_RULES.md) ----
+// Shown only once the database opens the two views (after the 15 Dec count). Words are
+// neutral: a wallet "removed" or "sold" an amount. Never a motive, never a label for a person.
+export const AUTOPSY_EMPTY = "The autopsy opens on 15 Dec after the count.";
+export const AUTOPSY_NOTE = "Computed by Trending Autopsy from CoinGecko data. Not CoinGecko fields.";
+export const AUTOPSY_EXPLORATORY = "Exploratory: not part of the pre-registered test.";
+export const CAUSE_ORDER = ["PULLED", "SOLD_OFF", "MIXED", "FADED", "SURVIVED", "UNKNOWN"];
+export const CAUSE_WORDS = {
+  PULLED: "Liquidity removed", SOLD_OFF: "Sold down", MIXED: "Removed and sold",
+  FADED: "Faded", SURVIVED: "Held up", UNKNOWN: "Not enough data",
+};
+const REASON_WORDS = {
+  no_start_reading: "the start reading is missing",
+  no_end_reading: "the 72-hour reading is missing",
+  not_supported: "CoinGecko’s liquidity data does not cover this exchange",
+  events_missing: "the liquidity events could not be read",
+  schema_drift: "CoinGecko’s answer was not in the expected shape",
+  capped_events: "there were too many liquidity events to read in full",
+  trades_missing: "the trades could not be read in full",
+  capped_trades: "there were too many trades to read in full",
+  no_add_up: "the money table did not add up within 15%",
+  unexplained: "removals and selling together did not explain the drop",
+  run_cap: "the call budget ran out before this coin",
+};
+const FLAG_WORDS = {
+  capped: "Some data was capped, so a number may be incomplete.",
+  beta_missing: "Holder data is Beta at CoinGecko and some of it was missing.",
+  no_quote_price: "A price for the other side of the pair was missing, so no price move was assumed.",
+  zero_reading: "The study stored a zero reading for this coin, which counts as no figure.",
+  schema_drift: "Part of CoinGecko’s answer was not in the expected shape.",
+  not_supported: "CoinGecko’s liquidity data does not cover this exchange.",
+  run_cap: "The call budget ran out before this coin was read in full.",
+};
+const SOLSCAN_TX = /^[1-9A-HJ-NP-Za-km-z]{64,100}$/;
+
+const num = (v) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+/** Whole dollars; "$0" for nothing; "under $1" for less than a dollar. */
+export function dollars(value) {
+  const n = num(value);
+  if (n === null) return "—";
+  if (n <= 0) return "$0";
+  return n < 1 ? "under $1" : `$${Math.round(n).toLocaleString("en-US")}`;
+}
+/** "7xKp…3fQ": first four and last three characters of a wallet address. */
+export const walletShort = (a) => {
+  const t = String(a ?? "");
+  return t.length <= 10 ? t : `${t.slice(0, 4)}…${t.slice(-3)}`;
+};
+const pct = (v, digits = 0) => `${(Number(v) * 100).toFixed(digits)}%`;
+
+function eventSentence(c) {
+  const verb = c.kind === "remove" ? "removed" : "sold";
+  const who = c.kind === "sell" ? "a top profit-taking wallet" : "wallet";
+  const wallet = c.kind === "sell" ? `${who} ${walletShort(c.wallet)}` : `${who} ${walletShort(c.wallet)}`;
+  return `${wallet} ${verb} ${dollars(c.usd)} on ${utc(c.ts)}`;
+}
+
+/** Everything the coin page's Autopsy panel shows, from one autopsy_public row. */
+export function autopsyView(row) {
+  const category = CAUSE_ORDER.includes(row.category) ? row.category : "UNKNOWN";
+  const S = num(row.s_usd), E = num(row.e_usd);
+  const A = num(row.adds_usd) ?? 0, R = num(row.removes_usd) ?? 0;
+  const buy = num(row.buy_usd) ?? 0, sell = num(row.sell_usd) ?? 0;
+  const removed = Math.max(0, R - A);
+  const sold = Math.max(0, -2 * (buy - sell));
+  const reason = REASON_WORDS[row.reason] ?? "the data could not say";
+
+  const how = {
+    PULLED: `Most of the drop came from liquidity being removed: ${dollars(R)} went out and ${dollars(A)} was added back.`,
+    SOLD_OFF: `Most of the drop came from selling: about ${dollars(sell - buy)} more was sold than bought.`,
+    MIXED: "Both removals and selling explain a large part of the drop.",
+    FADED: "The money fell, but not by much and without large removals.",
+    SURVIVED: "The pool kept most of its money.",
+    UNKNOWN: `We cannot say how it lost its money: ${reason}.`,
+  }[category];
+
+  const gap = num(row.gap);
+  const money = S === null || E === null
+    ? "A start or end reading is missing, so there is no money table."
+    : `Started with ${dollars(S)}. ${removed > 0 ? `${dollars(removed)} net was taken out.` : "No net removals."} ${
+      sold > 0 ? `Selling outweighed buying by about ${dollars(sell - buy)}.` : "Buying matched or outweighed selling."
+    } Ended with ${dollars(E)}${gap === null ? "." : `; the table is off by ${Math.abs(gap * 100).toFixed(1)}% of the start money.`}`;
+
+  const cited = (Array.isArray(row.cited) ? row.cited : []).slice(0, 3).map((c) => ({
+    text: eventSentence(c),
+    href: SOLSCAN_TX.test(String(c.tx ?? "")) ? `https://solscan.io/tx/${c.tx}` : null,
+  }));
+  const share = num(row.sold_after_share);
+  const soldLine = share === null
+    ? "There were too few sells by the top profit-taking wallets to say when they sold."
+    : `The top profit-taking wallets made ${pct(share)} of their sells after the coin started trending (${row.sold_label}).`;
+  const who = [cited[0] ? `${cited[0].text}.` : "No single event of $500 or more stood out.", soldLine].join(" ");
+
+  const extras = [];
+  if (num(row.top10_holder_pct) !== null) extras.push(`The ten largest wallets held ${Number(row.top10_holder_pct).toFixed(1)}% of the coin when we read it (Beta data).`);
+  if (num(row.holder_change_pct) !== null) extras.push(`The number of holders changed by ${Number(row.holder_change_pct).toFixed(0)}% over the 72 hours (Beta data).`);
+  if (row.remover_is_top_holder === true) extras.push("A wallet that removed liquidity is also among the ten largest holders.");
+  if (row.remover_is_top_profit === true) extras.push("A wallet that removed liquidity is also among the ten top profit-takers.");
+
+  // The bar splits the start money: taken out, sold down, other (price and fees), left at 72 hours.
+  const start = S ?? 0, left = E ?? 0;
+  const out = Math.min(removed, start), down = Math.min(sold, Math.max(0, start - out));
+  const other = Math.max(0, start - out - down - left);
+  const total = Math.max(start, out + down + other + left, 1);
+  const parts = [
+    ["removed", "Taken out", out], ["sold", "Sold down", down], ["other", "Other (price, fees)", other], ["left", "Left after 72 hours", left],
+  ].map(([key, label, usd]) => ({ key, label, usd, text: dollars(usd), share: usd / total }));
+
+  return {
+    category, label: CAUSE_WORDS[category], lines: [how, money, who], extras, cited, parts,
+    notes: (Array.isArray(row.flags) ? row.flags : []).map((f) => FLAG_WORDS[f]).filter(Boolean),
+  };
+}
+
+/** The Answer page's table: coins per cause, trending beside comparison. null when empty. */
+export function causeTable(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return null;
+  const count = (kind, cat) => list.filter((r) => r.subject_kind === kind && r.category === cat).reduce((t, r) => t + Number(r.n || 0), 0);
+  const lines = CAUSE_ORDER.map((cat) => ({ label: CAUSE_WORDS[cat], trending: count("treated", cat), comparison: count("control", cat) }));
+  return {
+    lines,
+    totals: { trending: lines.reduce((t, l) => t + l.trending, 0), comparison: lines.reduce((t, l) => t + l.comparison, 0) },
+  };
 }

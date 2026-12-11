@@ -449,26 +449,23 @@ function methodView() {
 
 // ---- Shell ----
 
-// Pages visited in this tab, so "Back" can return to the page the visitor came from.
 let trail = [location.hash || "#home"];
 
 function backBar(view) {
   const fallback = m.backFallback(view);
   if (!fallback) return null;
-  const back = el("a", { class: "tap backlink", href: fallback.href }, "← Back");
+  const back = el("a", { class: "tap backlink", href: fallback }, "← Back");
   back.addEventListener("click", (event) => {
-    // Came from another page of this site: step back like the browser does.
-    // Opened from a shared link: go to the fallback page instead of leaving the site.
     if (trail.length > 1) {
       event.preventDefault();
-      history.back();
+      location.hash = trail[trail.length - 2];
     }
   });
-  const home = view === "pool"
+  const links = view === "pool"
     ? [el("span", { class: "sep", "aria-hidden": "true" }, "·"), inLink("#tracker", "All coins"),
       el("span", { class: "sep", "aria-hidden": "true" }, "·"), inLink("#home", "Home")]
     : [el("span", { class: "sep", "aria-hidden": "true" }, "·"), inLink("#home", "Home")];
-  return el("nav", { class: "backbar", "aria-label": "Back" }, back, ...home);
+  return el("nav", { class: "backbar", "aria-label": "Back and home" }, back, ...links);
 }
 
 const TITLES = { home: "Trending Autopsy: what happens to Solana coins after they trend", board: "Tracker", pool: "Coin", finding: "Answer", method: "How it works" };
