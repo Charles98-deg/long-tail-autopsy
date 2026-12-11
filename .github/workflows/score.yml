@@ -1,0 +1,35 @@
+name: score
+# The single scoring run (amendment item 4): 15 Dec 2026, 01:15 to 06:00 UTC.
+# Two scheduled tries; the script refuses outside the window and stops if a
+# result row already exists, so a second try after a success does nothing.
+# Needs the repository secret SCORING_DB_URL (Supabase connection string for a
+# role that can read schema "collector" and insert into public.result_rows).
+on:
+  schedule:
+    - cron: "20 1 15 12 *"
+    - cron: "30 3 15 12 *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: score
+  cancel-in-progress: false
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_scoring.py
+      - run: python scripts/score.py --out results
+        env:
+          SCORING_DB_URL: ${{ secrets.SCORING_DB_URL }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoring-report
+          path: results/
+          if-no-files-found: ignore

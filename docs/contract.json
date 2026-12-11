@@ -261,6 +261,102 @@
         "type": "timestamp with time zone",
         "nullable": false,
         "meaning": "Before this time the view returns no row"
+      },
+      {
+        "name": "claim",
+        "type": "text",
+        "nullable": true,
+        "meaning": "Claim rule outcome (amendment item 5): exploratory, up, down or not_distinguishable",
+        "values": [
+          "exploratory",
+          "up",
+          "down",
+          "not_distinguishable"
+        ]
+      },
+      {
+        "name": "sets_left_out",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "Matched sets left out of the comparison (no reading in one arm)"
+      },
+      {
+        "name": "trending_pools",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "Trending pools in the scored cohort, all sets included"
+      },
+      {
+        "name": "control_pools",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "Lookalike pools in the scored cohort, all sets included"
+      },
+      {
+        "name": "trending_unknown_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Fraction 0 to 1 of trending pools whose outcome is unknown"
+      },
+      {
+        "name": "control_unknown_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same for lookalikes"
+      },
+      {
+        "name": "data_quality_limited",
+        "type": "boolean",
+        "nullable": true,
+        "meaning": "True when either unknown share is over 15%"
+      },
+      {
+        "name": "pool_drop_trending_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Fraction 0 to 1 of trending pools whose own pool lost 80%+ (token may live on elsewhere)"
+      },
+      {
+        "name": "pool_drop_control_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same for lookalikes"
+      },
+      {
+        "name": "pool_drop_difference",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "pool_drop_trending_share minus pool_drop_control_share"
+      },
+      {
+        "name": "pool_drop_ci_low",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "95% range of the pool-drop difference, low"
+      },
+      {
+        "name": "pool_drop_ci_high",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "95% range of the pool-drop difference, high"
+      },
+      {
+        "name": "migration_share_trending",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Of trending pool drops, the share where the token kept its money elsewhere"
+      },
+      {
+        "name": "migration_share_control",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same for lookalikes"
+      },
+      {
+        "name": "details",
+        "type": "jsonb",
+        "nullable": true,
+        "meaning": "The full scoring report: secondary outcomes, sensitivities, counts"
       }
     ],
     "example": {
@@ -274,7 +370,24 @@
       "matched_sets": 100,
       "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "scored_at": "2026-12-15T02:00:00+00:00",
-      "reveal_at": "2026-12-15T02:00:00+00:00"
+      "reveal_at": "2026-12-15T02:00:00+00:00",
+      "claim": "exploratory",
+      "sets_left_out": 3,
+      "trending_pools": 40,
+      "control_pools": 96,
+      "trending_unknown_share": 0.05,
+      "control_unknown_share": 0.0729,
+      "data_quality_limited": false,
+      "pool_drop_trending_share": 0.55,
+      "pool_drop_control_share": 0.41,
+      "pool_drop_difference": 0.14,
+      "pool_drop_ci_low": -0.02,
+      "pool_drop_ci_high": 0.3,
+      "migration_share_trending": 0.18,
+      "migration_share_control": 0.22,
+      "details": {
+        "note": "made up"
+      }
     }
   },
   "status_v": {
