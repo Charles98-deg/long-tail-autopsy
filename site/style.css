@@ -213,3 +213,9 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .tabs a { display: flex; flex: 1; max-width: 14rem; align-items: center; justify-content: center; min-height: 52px; padding: 0 4px; color: var(--muted); text-decoration: none; font: 600 13px var(--head); white-space: nowrap; }
 .tabs a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--teal); text-underline-offset: 8px; }
 @media (min-width: 48rem) { .tabs { display: none; } }
+
+/* Back bar: on every page except home */
+.backbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 8px; }
+.backbar a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.backbar .backlink { padding-right: 4px; }
+.backbar .sep { color: var(--muted); }

@@ -138,6 +138,24 @@ export function parseRoute(hash) {
   return { view: "home" };
 }
 
+// Back navigation. Where "Back" goes when the visitor has no earlier page on
+// this site (they opened a shared link): a coin goes to the coin list, every
+// other page goes home. The home page shows no back bar.
+export function backFallback(view) {
+  if (view === "home") return null;
+  return view === "pool" ? { href: "#tracker", label: "All coins" } : { href: "#home", label: "Home" };
+}
+
+// The pages visited on this site in this tab, oldest first. A hash change that
+// lands on the page before the current one is a step back; anything else is a
+// step forward. Kept short so it never grows without bound.
+export function nextTrail(trail, hash, max = 50) {
+  const h = hash || "#home";
+  if (trail.length >= 2 && trail[trail.length - 2] === h) return trail.slice(0, -1);
+  if (trail[trail.length - 1] === h) return trail;
+  return [...trail, h].slice(-max);
+}
+
 // The day the one answer is counted. The same moment the lock badge names.
 export const ANSWER_AT = Date.parse("2026-12-15T01:15:00Z");
 
