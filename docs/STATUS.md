@@ -1,4 +1,4 @@
-# Status (updated 9 Dec 2026, 10:45 UTC)
+# Status (updated 12 Dec 2026, 10:05 UTC)
 
 **The collector runs by itself every 15 minutes.** Switch it OFF (Supabase SQL editor):
 
@@ -6,7 +6,10 @@
 select cron.unschedule('collector-tick');
 ```
 
-It stops by itself on 15 Dec 01:10 UTC. S = 2026-12-08T19:30:01Z. Decisions: `docs/DECISIONS.md`.
+It stops by itself on 31 Dec 01:10 UTC (window 2; `supabase/ops/extend_to_31dec.sql`, run 12 Dec 10:02 UTC).
+Live collector: version 16, deployed 12 Dec 09:49 UTC, identical to commit 95ed3e1. Window 1 (entries to
+11 Dec 23:59) is frozen from 15 Dec 01:00 UTC; window 2 enrols from 15 Dec 01:15 UTC.
+S = 2026-12-08T19:30:01Z. Decisions: `docs/DECISIONS.md`.
 
 ## Done
 - Collector: 61 scheduled runs from S to 9 Dec 10:30 UTC, all OK, 15 of 15 list pages each time, 15 to 25 CoinGecko calls per run, 0 high alerts.
