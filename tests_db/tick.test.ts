@@ -453,3 +453,29 @@ describe("a day in synthetic time", () => {
     world.totals = undefined;
   });
 });
+
+describe("rolling rules v1: the gap, window 2 and the window-1 freeze", () => {
+  test("a pool first seen between the windows is never enrolled", async () => {
+    await owner`update collector.arming set armed_at = now()`; // back to scheduled runs after the probe test
+    created.GAPPOOL = "2026-12-13T09:00:00Z";
+    world.lists = ["GAPPOOL"];
+    world.candidates = [];
+    expect(await run("2026-12-13T10:00:05Z")).toMatchObject({ kind: "scheduled" });
+    expect(await one(owner`select count(*)::int as n from collector.events where pool = 'GAPPOOL'`)).toEqual({ n: 0 });
+  });
+
+  test("after 15 Dec 01:00 a listing never censors a window-1 lookalike; window 2 enrols from 01:15", async () => {
+    const free = await one(owner`select c.pool from collector.controls c join collector.events e using (event_id)
+      where c.censored_run_id is null and c.selection_run_id is not null and e.kind = 'scheduled'
+        and e.t0 <= '2026-12-11T23:59:59Z' order by c.pool limit 1`);
+    expect(free).toBeDefined();
+    created.W2POOL = "2026-12-15T00:30:00Z";
+    world.lists = [free.pool, "W2POOL"];
+    world.candidates = [];
+    expect(await run("2026-12-15T01:15:05Z")).toMatchObject({ kind: "scheduled" });
+    expect(await one(owner`select count(*)::int as n from collector.controls
+      where pool = ${free.pool} and censored_run_id is not null`)).toEqual({ n: 0 });
+    const ev = await one(owner`select t0 from collector.events where pool = 'W2POOL' and kind = 'scheduled'`);
+    expect(new Date(ev.t0).toISOString()).toBe("2026-12-15T01:15:05.000Z");
+  });
+});
