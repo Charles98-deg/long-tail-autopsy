@@ -208,6 +208,10 @@ button { margin-bottom: var(--space-2); }
 main[data-view="finding"] .countdown { margin-left: var(--space-0); }
 .final { text-align: center; }
 .final .actions, .answer-band .actions { justify-content: center; }
+.progress { max-width: var(--size-copy-max); margin: var(--space-6) var(--space-0) var(--space-0); }
+.progress .stats { margin-top: var(--space-0); }
+.meter { height: var(--space-2); margin: var(--space-3) var(--space-0) var(--space-2); border: var(--border-hairline) solid var(--color-line); border-radius: var(--radius-small); background: var(--color-canvas); overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--color-teal); }
 .answer-band .lock { margin-inline: auto; border: 0; padding-inline: var(--space-0); background: transparent; }
 
 /* Fixed study lock and neutral state labels */

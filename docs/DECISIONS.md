@@ -116,3 +116,10 @@ Review these after. Each line: what, then why.
 - **Pool money at creation: not built.** CoinGecko's pool data (`/onchain/networks/{network}/pools/{address}`, docs read 11 Dec) gives the pool's current money (`reserve_in_usd`) and its creation time, but no figure for the money put in at creation. Rebuilding it would mean reading each pool's first deposit on Solana and decoding it per exchange, which can't be made reliable before 15 Dec. Instead the coin page now shows **Pool created** (entry time minus the age at entry), which the stored data already supports.
 - **Unverified:** whether GeckoTerminal's public API answers browser requests from this site (its cross-site rules could not be tested from the build machine). The page fails quietly if not.
 - **Study untouched:** collector, scoring, views and the 15 Dec method are unchanged.
+
+## 30. Results section shows study progress, not a bare lock (12 Dec 2026)
+- Owner's ask: the "results are locked until 15 Dec" badge read to visitors as if results existed and were being hidden.
+- The home page band ("The study so far") and the results page now show live counts from board_v: trending coins in the main group, comparison coins, and how many have finished their 72 hours (a coin is finished when none of its check-ins is still not yet due, read or missed), with a progress bar, one line on entry and timing, and the 100-comparison early-read line with the real count.
+- No outcome is shown: nothing compares a reading with another (amendment item 6). Tests check the progress text carries no outcome words and no percentages.
+- Badge reworded to "Counted once, on 15 Dec 2026, 01:15 UTC" with a clock icon, plus one line on why we wait (rules fixed 8 Dec, one count). Meta descriptions follow.
+- No Gemini review: the gemini-bridge is not reachable from the cloud session; the change touches site/ and tests only.

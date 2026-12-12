@@ -55,10 +55,31 @@ const views = () => {
   return data.board.map((r) => ({ ...m.poolView(r, Date.now()), no: numbers.get(r.pool_address) }));
 };
 
-// The lock badge, once per screen: static text, never driven by a reading. The date stays on one line.
-function seal(text) {
-  const i = text.indexOf(" until ");
-  return el("p", { class: "lock" }, icon("lock"), el("span", {}, ...(i < 0 ? [text] : [text.slice(0, i + 7), el("b", {}, text.slice(i + 7))])));
+// The badge, once per screen: static text, never driven by a reading. The date stays on one line.
+function seal(text, name = "lock") {
+  const i = text.search(/\d{1,2} Dec 2026/);
+  return el("p", { class: "lock" }, icon(name), el("span", {}, ...(i < 0 ? [text] : [text.slice(0, i), el("b", {}, text.slice(i))])));
+}
+
+// Live study progress: counts from the public board only, never an outcome.
+function progressEl(all) {
+  if (data.board === undefined) return el("p", { class: "loading" }, "Loading the study’s progress.");
+  if (data.board === null) return el("div", {}, ...failed("the study’s progress"));
+  const now = Date.now();
+  const pr = m.studyProgress(all, now);
+  const row = (value, label) => el("div", {}, el("b", {}, value), el("span", {}, label));
+  // Width set through the style object, not a style attribute, so the locked CSP (style-src 'self') allows it.
+  const fill = el("span", {});
+  fill.style.width = `${pr.coins ? Math.round((pr.finished / pr.coins) * 100) : 0}%`;
+  return el("div", { class: "progress" },
+    el("div", { class: "stats" },
+      row(String(pr.coins), "trending coins in the study"),
+      row(String(pr.comparisons), "comparison coins that did not trend"),
+      row(`${pr.finished} of ${pr.coins}`, "coins that have finished their 72 hours")),
+    el("div", { class: "meter", role: "progressbar", "aria-label": "Coins that have finished their 72 hours", "aria-valuemin": "0", "aria-valuemax": String(pr.coins), "aria-valuenow": String(pr.finished) },
+      fill),
+    el("p", { class: "sectionlede" }, m.progressLine(pr, now)),
+    el("p", { class: "sectionlede" }, m.earlyLine(pr)));
 }
 
 // ---- Drawn icons: one stroke, one weight ----
@@ -243,11 +264,12 @@ function homeView() {
         note("Picked by a fixed rule (a counted coin with the most check-ins done so far), not for what happened to it."),
         el("p", {}, inLink(`#pool/${pick.address}`, "Open this coin", "right")))));
   const answer = el("section", { class: "block answer-band" },
-    el("h2", {}, "First results: 15 Dec"),
-    el("p", { class: "sectionlede" }, "On 15 Dec we count every coin once and publish the first results: how many trending coins lost 80% or more of their money within three days, next to similar coins that did not trend."),
-    el("p", { class: "sectionlede" }, "A firm yes or no needs at least 100 trending coins with comparison coins. With fewer, we publish the numbers as an early read and make no claim either way."),
+    el("h2", {}, "The study so far"),
+    el("p", { class: "sectionlede" }, "These numbers come straight from our database each time the page loads. On 15 Dec we count every coin once and publish the first results: how many trending coins lost 80% or more of their money within three days, next to similar coins that did not trend."),
+    progressEl(all),
     countdownEl(),
-    seal(m.SEAL_BOARD),
+    seal(m.SEAL_BOARD, "clock"),
+    el("p", { class: "sectionlede" }, m.WHY_WAIT),
     el("div", { class: "actions" }, btn("#answer", "What we will publish"), calendarLink()));
   const last = el("section", { class: "block final" },
     el("h2", {}, "Ready to see the track record?"),
@@ -429,10 +451,11 @@ function counts() {
 function beforeResult() {
   return [
     h1("First results: 15 December"),
-    p("On 15 Dec we count every coin we followed, once, and publish the first results."),
-    p("A firm yes or no needs at least 100 trending coins with comparison coins. With fewer, we publish the numbers as an early read, labelled as such, and make no claim either way."),
-    seal(m.SEAL_BOARD),
+    p("On 15 Dec we count every coin we followed, once, and publish the first results. Until then, here is where the study stands, live."),
+    progressEl(Array.isArray(data.board) ? views() : null),
+    seal(m.SEAL_BOARD, "clock"),
     countdownEl(),
+    p(m.WHY_WAIT),
     el("div", { class: "actions" }, calendarLink()),
     ...(data.result === null ? failed("whether the answer is out") : []),
     h2("What we will publish"),

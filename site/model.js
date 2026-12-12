@@ -207,7 +207,7 @@ export function storyPick(views) {
 }
 
 const SLOT_MS = 15 * 60 * 1000; // the watcher runs on :00 :15 :30 :45
-export const SEAL_BOARD = "The results are locked until 15 Dec 2026, 01:15 UTC";
+export const SEAL_BOARD = "Counted once, on 15 Dec 2026, 01:15 UTC";
 export const SEAL_POOL = "No verdict on a single coin";
 
 // A coin is being watched while at least one of its check-ins is still not yet due.
@@ -277,6 +277,47 @@ export function resultView(r) {
   ].join("\n");
   return view;
 }
+
+// ---- Study progress (results section, before the count) ----
+// Counts only, from the same public board. Time-driven: a coin has finished once none of its
+// check-ins is still not yet due, whether each one was read or missed. No reading is compared
+// with another, so nothing here says what happened to any coin (amendment item 6).
+export const ENTRY_END = Date.parse("2026-12-11T23:59:59Z");
+
+export function studyProgress(views, now) {
+  const main = views.filter((v) => !v.outside);
+  const finished = main.filter((v) => !v.checks.some((c) => c.state === "not yet due")).length;
+  const paired = main.filter((v) => v.lookalikes > 0).length;
+  return {
+    coins: main.length,
+    paired,
+    comparisons: main.reduce((n, v) => n + v.lookalikes, 0),
+    finished,
+    watching: main.length - finished,
+    entryOpen: now <= ENTRY_END,
+    early: paired < MIN_SETS,
+    minSets: MIN_SETS,
+  };
+}
+
+// One plain line on where the study stands. Words only about time and counts.
+export function progressLine(p, now) {
+  if (now > ANSWER_AT) return "The count runs on 15 Dec between 01:15 and 06:00 UTC. The answer appears on the results page once it finishes.";
+  if (!p.coins) return "No trending coin has joined the study yet.";
+  const join = p.entryOpen ? "New trending coins can still join until 11 Dec, 23:59 UTC." : "No new coins join after 11 Dec, 23:59 UTC.";
+  const left = p.watching === 0
+    ? "Every coin has finished its 72 hours."
+    : `${p.watching} ${p.watching === 1 ? "coin is" : "coins are"} still inside ${p.watching === 1 ? "its" : "their"} 72 hours; the last ones finish on 14 Dec.`;
+  return `${join} ${left}`;
+}
+
+export function earlyLine(p) {
+  return p.early
+    ? `A firm yes or no needs at least ${p.minSets} trending coins with comparison coins. We have ${p.paired}, so the 15 Dec result will be published as an early read, with no claim either way.`
+    : `We have ${p.paired} trending coins with comparison coins, enough for a firm yes or no under our rules.`;
+}
+
+export const WHY_WAIT = "Why we wait: the rules were fixed on 8 Dec, before any result existed, and the count runs once. Nobody, us included, can bend the rules to fit the answer.";
 
 // ---- Autopsy (display feature; docs/AUTOPSY_RULES.md) ----
 // Shown only once the database opens the two views (after the 15 Dec count). Words are

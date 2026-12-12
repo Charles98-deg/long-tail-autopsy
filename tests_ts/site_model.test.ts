@@ -381,7 +381,8 @@ describe("board top: live line, seals, case numbers", () => {
   });
 
   test("seals carry no data", () => {
-    expect(m.SEAL_BOARD).toBe("The results are locked until 15 Dec 2026, 01:15 UTC");
+    // Reworded 12 Dec (owner's ask): "locked" read to visitors as hidden results. Same date, still no data in it.
+    expect(m.SEAL_BOARD).toBe("Counted once, on 15 Dec 2026, 01:15 UTC");
     expect(m.SEAL_POOL).toBe("No verdict on a single coin");
   });
 });
@@ -445,5 +446,42 @@ describe("back navigation", () => {
     for (let i = 0; i < 80; i++) t = m.nextTrail(t, `#p${i}`);
     expect(t.length).toBe(50);
     expect(t[49]).toBe("#p79");
+  });
+});
+
+describe("study progress before the count", () => {
+  const all = (over: Record<string, unknown>) => row({
+    chk_1h_state: "read", chk_1h_l_usd: 1, chk_6h_state: "read", chk_6h_l_usd: 1, chk_24h_state: "read", chk_24h_l_usd: 1,
+    chk_48h_state: "missed (request failed)", chk_72h_state: "read", chk_72h_l_usd: 1, ...over });
+  const done = m.poolView(all({ control_count: 3 }), NOW);
+  const doneFallen = m.poolView({ ...fallen, pool_address: B, control_count: 0 }, NOW);
+  const watching = m.poolView(row({ chk_72h_state: "not yet due", control_count: 2 }), NOW);
+  const outside = m.poolView(all({ group_label: "Outside main group", control_count: 3 }), NOW);
+  const AFTER_ENTRY = Date.parse("2026-12-12T08:00:00Z");
+
+  test("counts main-group coins, comparisons and finished coins only", () => {
+    const pr = m.studyProgress([done, doneFallen, watching, outside], AFTER_ENTRY);
+    expect(pr).toEqual({ coins: 3, paired: 2, comparisons: 5, finished: 2, watching: 1, entryOpen: false, early: true, minSets: 100 });
+  });
+
+  test("a missed check-in still counts as finished: finishing is about time, not readings", () => {
+    expect(m.studyProgress([done], AFTER_ENTRY).finished).toBe(1);
+  });
+
+  test("progress says nothing about what happened to any coin", () => {
+    const pr = m.studyProgress([done, doneFallen, watching], AFTER_ENTRY);
+    const words = [m.progressLine(pr, AFTER_ENTRY), m.earlyLine(pr), m.WHY_WAIT, JSON.stringify(pr)].join(" ");
+    expect(words).not.toMatch(OUTCOME_WORDS);
+    expect(words).not.toContain("%");
+  });
+
+  test("lines follow the clock and the counts", () => {
+    const pr = m.studyProgress([done, watching], AFTER_ENTRY);
+    expect(m.progressLine(pr, AFTER_ENTRY)).toBe("No new coins join after 11 Dec, 23:59 UTC. 1 coin is still inside its 72 hours; the last ones finish on 14 Dec.");
+    const open = m.studyProgress([done], NOW);
+    expect(m.progressLine(open, NOW)).toBe("New trending coins can still join until 11 Dec, 23:59 UTC. Every coin has finished its 72 hours.");
+    expect(m.progressLine(pr, Date.parse("2026-12-15T02:00:00Z"))).toBe("The count runs on 15 Dec between 01:15 and 06:00 UTC. The answer appears on the results page once it finishes.");
+    expect(m.progressLine(m.studyProgress([], AFTER_ENTRY), AFTER_ENTRY)).toBe("No trending coin has joined the study yet.");
+    expect(m.earlyLine(pr)).toBe("A firm yes or no needs at least 100 trending coins with comparison coins. We have 2, so the 15 Dec result will be published as an early read, with no claim either way.");
   });
 });
