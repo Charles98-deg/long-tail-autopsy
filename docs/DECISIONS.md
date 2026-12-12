@@ -148,6 +148,9 @@ Review these after. Each line: what, then why.
   CoinGecko's reported pool value. Vaults come from the pool account's bytes (PumpSwap, Raydium
   AMM v4, Raydium CPMM layouts), trusted only when the two coin addresses there match the pool's
   coins; free public nodes refuse the "all accounts of an owner" lookup, so that is not used.
+- Top-10 holders line: switched off on the owner's choice (12 Dec), because free public nodes
+  refuse `getTokenLargestAccounts` from browsers. Code and tests stay; `HOLDERS_ENABLED` turns it
+  back on once a node with a key is set.
 - Where it runs: in the visitor's browser (`site/solana.js`). Why: no server, secret or database
   write to add; every number is fresh; anyone can watch the calls in the browser's network tab.
   Cost: a busy public node can refuse; each line then says it could not be read, and a second node

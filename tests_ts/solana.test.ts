@@ -222,7 +222,16 @@ function network(opts: { firstNodeDown?: boolean; unknownLayout?: boolean; gtDow
 }
 
 describe("reading everything for one pool", () => {
-  const run = (net: ReturnType<typeof network>) => s.checkOnSolana(POOL, net.fetchFn, () => 5, 0) as Promise<any>;
+  const run = (net: ReturnType<typeof network>) => s.checkOnSolana(POOL, net.fetchFn, () => 5, 0, true) as Promise<any>;
+  test("the top-holders line is off by default and asks nothing", async () => {
+    expect(s.HOLDERS_ENABLED).toBe(false);
+    const net = network();
+    const r: any = await s.checkOnSolana(POOL, net.fetchFn, () => 5, 0);
+    expect(r.holders).toBeUndefined();
+    expect(net.calls.some((c) => c.endsWith("getTokenLargestAccounts"))).toBe(false);
+    expect(s.lines(r).some((l) => l.label.includes("biggest holders"))).toBe(false);
+    expect(r.pool.layout).toBe("PumpSwap");
+  });
   test("all parts read; read-only methods only", async () => {
     const net = network();
     const r = await run(net);

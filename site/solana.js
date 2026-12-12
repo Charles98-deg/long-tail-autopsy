@@ -18,6 +18,10 @@ import { isAddress, money, QUOTE_MINTS, shortAddr, utc } from "./model.js";
 // Free public nodes, tried in order. Both answer browsers (CORS) without a key.
 export const RPCS = ["https://api.mainnet-beta.solana.com", "https://solana-rpc.publicnode.com"];
 const TIMEOUT_MS = 12000;
+// The top-10 holders line is off: free public nodes refuse getTokenLargestAccounts from browsers
+// (owner's choice, 12 Dec). To turn it back on, point RPCS at a node that answers it (for example a
+// key limited to the site's address) and set this to true.
+export const HOLDERS_ENABLED = false;
 
 export const poolInfoUrl = (pool) => isAddress(pool)
   ? `https://api.geckoterminal.com/api/v2/networks/solana/pools/${pool}`
@@ -193,7 +197,8 @@ export function lines(check) {
     if (mint.permanentDelegate)
       out.push({ label: "Can anyone move holders’ coins without asking?", value: `Yes. The address ${shortAddr(mint.permanentDelegate)} can.`, warn: true });
   }
-  if (holders === null) out.push({ label: "Share held by the 10 biggest holders", value: failed("holders") });
+  if (holders === undefined) { /* line switched off */ }
+  else if (holders === null) out.push({ label: "Share held by the 10 biggest holders", value: failed("holders") });
   else if (holders) {
     const why = holders.poolLeftOut ? "the pool itself left out" : "this may include the pool itself";
     out.push({ label: "Share held by the 10 biggest holders", value: `${holders.share.toFixed(1)}% of all coins (${why}).`, warn: holders.share >= 50 });
@@ -260,7 +265,7 @@ const settle = (p, errors, part) => p.then((v) => v, (e) => { if (errors) errors
  * Everything the panel needs, for one pool. Never throws: a part that cannot be read is null.
  * Returns { coin, mint, pool, holders, at }, or { failed: true } when even the coin is unknown.
  */
-export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now, pause = 1200) {
+export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now, pause = 1200, withHolders = HOLDERS_ENABLED) {
   const url = poolInfoUrl(poolAddress);
   if (!url) return { failed: true };
   let coin;
@@ -293,8 +298,8 @@ export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now
     }
   }
 
-  let holders = null;
-  if (mint) {
+  let holders = withHolders ? null : undefined;
+  if (withHolders && mint) {
     // The busiest question: the second node first, as the first refuses it for browsers.
     const largestRes = await ask("getTokenLargestAccounts", [coin.mint], "holders", [...RPCS].reverse());
     const largest = largestRes?.value;
