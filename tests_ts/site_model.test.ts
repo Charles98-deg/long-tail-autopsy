@@ -308,7 +308,7 @@ describe("static page", () => {
     expect(css).toMatch(/\.credit[^}]*font-size:\s*var\(--font-size-14\)/);
   });
   test("CSP is the agreed one, with nothing inline", () => {
-    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://obxkozvwllerfnvrgngh.supabase.co https://api.geckoterminal.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
+    expect(html).toContain(`content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://obxkozvwllerfnvrgngh.supabase.co https://api.geckoterminal.com https://api.mainnet-beta.solana.com https://solana-rpc.publicnode.com; img-src 'self' data:; base-uri 'none'; form-action 'none'"`);
     expect(html).not.toMatch(/\sstyle=|<style|\son\w+=/);
     expect(html).not.toMatch(/<script(?![^>]*\ssrc=)/);
     expect(html).not.toContain("data/");

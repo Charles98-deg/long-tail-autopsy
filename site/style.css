@@ -409,3 +409,7 @@ input::placeholder { color: var(--color-text-muted); opacity: 1; }
   .hero .stats span { text-align: right; }
   .tabs { display: none; }
 }
+
+/* Checked on Solana: a "yes" to a danger question gets a warning rule on its left; the words carry the meaning. */
+.chain .ledger div.warn { padding-left: var(--space-3); border-left: var(--border-focus) solid var(--color-warning); }
+.chain .ledger dd { text-align: left; }

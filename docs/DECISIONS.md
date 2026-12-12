@@ -140,3 +140,19 @@ Review these after. Each line: what, then why.
 - **Built on 12 Dec:** `analysis/rolling.py` and `scripts/rolling_publish.py` (coin results hourly, scoreboard daily, nothing before 15 Dec 01:15 UTC, window 1 only after its result row is public); migration `20261212090000_rolling.sql` (`coin_results`, `scoreboard_rows`, write-once, window-1 rows hidden until the window-1 reveal); `.github/workflows/rolling.yml` (hourly at :20, needs `SCORING_DB_URL`). Collector: the 11 Dec window-2 draft (commit 43174e3) taken over with window 2 moved to start 15 Dec 01:15 UTC; window 1 frozen from 15 Dec 01:00 UTC. `docs/WINDOW_2.md` now points to the rolling rules.
 - **Checked:** Python and site tests; the database tests (`tests_db/`, including two new ones: a pool seen between the windows is never enrolled, and after 15 Dec 01:00 a listing never censors a window-1 lookalike, which fails if the freeze line is removed) against a throwaway local PostgreSQL 16; the new tables' rules against the same database.
 - **Not possible from this session:** pushing the git tag (refused by the session's proxy); installing statsmodels or psycopg (no package index).
+
+## 32. "Checked on Solana" panel (12 Dec 2026)
+- What: each coin page, and the page for any Solana pool address, reads the coin straight from a
+  public Solana node: mint authority, freeze authority (and a Token-2022 permanent delegate), the
+  10 biggest holders' share with the pool left out, and the pool's own token balances beside
+  CoinGecko's reported pool value.
+- Where it runs: in the visitor's browser (`site/solana.js`). Why: no server, secret or database
+  write to add; every number is fresh; anyone can watch the calls in the browser's network tab.
+  Cost: a busy public node can refuse; each line then says it could not be read, and a second node
+  is tried first.
+- Display only. It reads current chain state, is not stored, and never enters `scripts/score.py`,
+  the rules or the 15 Dec count. Lookalike coins are not shown before the count, as before.
+- Not checkable from the build machine: its network cannot reach Solana nodes, so the parsing is
+  tested against the response shapes in Solana's RPC documentation, and the live page is checked
+  in a browser after deploy on a pool that is not in the study.
+

@@ -63,14 +63,33 @@ the official CoinGecko API logo with "Data powered by" in every page footer, and
 GeckoTerminal". Statuses and results are computed by this project, not CoinGecko fields, and every footer says so.
 
 ## How Solana is used
-Every pool in the study is a Solana onchain pool, read through CoinGecko's `solana` onchain network
-(Solana pool data from GeckoTerminal). The pool address identifies each case, and token addresses are
-stored for the liquidity rule. Each pool page shows the address with a copy button and links to the
-pool on GeckoTerminal and to the account on [Solscan](https://solscan.io)
-(`https://solscan.io/account/<pool address>`), so a reader can check any case against the chain.
+Two ways, and the second does not go through CoinGecko at all.
 
-Not built yet: a random-sample cross-check of stored liquidity against Solana RPC (planned in
-`docs/PLAN.md`). The project does not claim it.
+**1. The study's coins are Solana pools.** Every case is a Solana onchain pool, read through
+CoinGecko's `solana` onchain network. Each coin page shows the pool address with a copy button and
+links to GeckoTerminal and to [Solscan](https://solscan.io), so anyone can check a case on the chain.
+
+**2. "Checked on Solana", read straight from the chain.** Every coin page (and the page for any
+Solana pool address, tracked or not: `#/pool/<address>`) reads the coin from a free public Solana
+node, in the visitor's browser. Read-only: no wallet, no signature, no fee, no key. Code:
+`site/solana.js`, tests: `tests_ts/solana.test.ts`.
+
+| Question on the page | Solana call (JSON-RPC) | What is read |
+|---|---|---|
+| Can anyone make more of this coin? | `getAccountInfo` on the coin's mint, `jsonParsed` | `mintAuthority`: empty means nobody can |
+| Can anyone freeze holders' coins? | same call | `freezeAuthority`; for newer Token-2022 coins also a `permanentDelegate` |
+| Share held by the 10 biggest holders | `getTokenLargestAccounts`, then `getMultipleAccounts` for the owners | the 20 biggest token accounts, grouped by owner, with the pool's own accounts left out |
+| Money in the pool, read on Solana | `getTokenAccountsByOwner` (owner = pool, one call per side) | what the pool really holds, valued at CoinGecko's prices and set beside CoinGecko's `reserve_in_usd` |
+
+One CoinGecko call (GeckoTerminal's keyless `/networks/solana/pools/{address}`) says which coin the
+pool trades and what CoinGecko reports. Nodes used: `api.mainnet-beta.solana.com`, then
+`solana-rpc.publicnode.com` if the first is busy. Each line fails on its own and says so.
+Limits, stated on the page: exchanges that keep many pools' coins in one shared account (for
+example Raydium's older pools) cannot be read pool by pool, and the panel says so; the holder
+share covers the 20 biggest accounts. A "yes" is a warning sign, not proof of a scam.
+
+The panel is display only. It never feeds the study, its rules or its count (`docs/DECISIONS.md`
+item 32).
 
 ## Results
 None are shown before 15 Dec 2026. Each pool's check-in numbers are public; the overall

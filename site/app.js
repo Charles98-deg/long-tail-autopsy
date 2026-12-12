@@ -2,6 +2,7 @@
 import { boardUrl, resultUrl, statusUrl } from "./contract.js";
 import { SUPABASE_KEY, SUPABASE_URL, X_URL } from "./config.js";
 import * as m from "./model.js";
+import * as sol from "./solana.js";
 
 const PAGE = 1000; // most rows one request returns
 const REFRESH_MS = 5 * 60 * 1000;
@@ -198,6 +199,9 @@ const notInStudy = (address) => [
   p("We have no record of this address among the coins we follow. That says nothing about the coin itself."),
   el("p", { class: "address" }, address),
   sourceLinks(address),
+  h2("Checked on Solana"),
+  note("Read straight from the Solana blockchain, not through CoinGecko. Works for any Solana pool address."),
+  solanaBlock(address),
 ].filter(Boolean);
 
 function countdownEl() {
@@ -390,6 +394,37 @@ function socialBlock(address) {
   return box;
 }
 
+// "Checked on Solana": read once per coin per visit, straight from a public Solana node.
+// Undefined while loading, else the result of sol.checkOnSolana (which never throws).
+const chain = new Map();
+
+function solanaBlock(address) {
+  const box = el("div", { id: "solana", class: "chain", "aria-live": "polite" });
+  const fill = () => {
+    const got = chain.get(address);
+    let kids;
+    if (got === undefined) kids = [loading("Reading this coin on Solana.")];
+    else if (got.failed) kids = [p("Could not find which coin this pool trades just now, so Solana was not asked. Try again in a minute.")];
+    else {
+      const rows = sol.lines(got);
+      kids = [
+        el("dl", { class: "ledger" }, ...rows.map((r) => el("div", r.warn ? { class: "warn" } : {}, el("dt", {}, r.label), el("dd", {}, r.value)))),
+        note(`Read live from a public Solana node at ${sol.readAt(got.at)}, in your browser. No wallet and no fee. These are facts, not advice: a “yes” is a warning sign, not proof of a scam.`),
+      ];
+    }
+    box.replaceChildren(...kids);
+  };
+  fill();
+  if (!chain.has(address)) {
+    chain.set(address, undefined);
+    sol.checkOnSolana(address)
+      .then((got) => chain.set(address, got))
+      .catch(() => chain.set(address, { failed: true }))
+      .finally(() => { const live = document.getElementById("solana"); if (live === box) fill(); });
+  }
+  return box;
+}
+
 function poolView(address) {
   if (!address) return [h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
   if (data.board === undefined) return [h1("Coin"), loading("Loading.")];
@@ -422,6 +457,9 @@ function poolView(address) {
     el("p", { class: "address" }, v.address),
     copyButton("Copy address", v.address),
     sourceLinks(v.address),
+    h2("Checked on Solana"),
+    note("Read straight from the Solana blockchain, not through CoinGecko. Shown for you; it is not part of the study’s count."),
+    solanaBlock(v.address),
     h2("This coin’s own links"),
     note("As the coin lists them on GeckoTerminal. We have not checked these sites or accounts, and listing them is not advice."),
     socialBlock(v.address),

@@ -451,7 +451,7 @@ export function causeTable(rows) {
 
 // ---- A coin's own links (GeckoTerminal's public pool info, read in the browser) ----
 // Quote coins a pool trades against: never the coin the page is about.
-const QUOTE_MINTS = new Set([
+export const QUOTE_MINTS = new Set([
   "So11111111111111111111111111111111111111112", // wrapped SOL
   "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
   "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
