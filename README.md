@@ -10,13 +10,19 @@ The whole project was built during the hackathon (first commit 1 Dec 2026), so t
 
 Powered by CoinGecko. The study design is pre-registered in `docs/METHODOLOGY.md`
 (committed before any data), with a dated amendment in `docs/METHODOLOGY_AMENDMENT_2026-12-07.md`.
-The method was frozen on 8 Dec 2026 (git tag `analysis-freeze`).
+The method was frozen on 8 Dec 2026 (git tag `analysis-freeze`). From 15 Dec a second window
+follows the rolling rules of 12 Dec (git tag `rolling-rules-v1`): each coin's result when its
+72 hours end, and a daily scoreboard. Every coin page also checks the coin straight on Solana.
 
-| Board | One pool | Finding |
-|---|---|---|
-| ![Board on a phone](docs/screens/readme/1-board.png) | ![A pool page on a phone](docs/screens/readme/2-pool.png) | ![Finding page on a phone](docs/screens/readme/3-finding.png) |
+| Home | Checked on Solana |
+|---|---|
+| ![Home page on a laptop](docs/screens/readme/desktop-1-home.png) | ![The Checked on Solana panel on a laptop](docs/screens/readme/desktop-2-solana-check.png) |
+| **Answer page** | **Home on a phone** |
+| ![Answer page on a laptop](docs/screens/readme/desktop-3-answer.png) | ![Home page on a phone](docs/screens/readme/phone-1-home.png) |
 
-Screenshots are of the live site at 360 px wide, taken 10 Dec 2026. The overall result stays sealed until 15 Dec 2026.
+Screenshots of the live site, taken 12 Dec 2026 at 09:46 UTC (laptop 1440 px wide, phone 500 px wide).
+The Solana panel is shown on a pool outside the study, so no study coin's result is shown early.
+The overall result stays sealed until 15 Dec 2026, 01:15 UTC.
 
 ## How it works
 A timer calls one function every 15 minutes. The function reads CoinGecko and writes to a
@@ -27,6 +33,10 @@ Decisions and reasons: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Setup
 You can look at the product with no setup: open the live site. To run the code yourself:
+
+**What a judge can run without any key:** steps 1, 3, 4, 6, 7 and 8 below (all tests, the live
+site on your own machine, and the calibration). Only the data collector itself needs your own
+CoinGecko API key and a Supabase project (step 2 and `supabase/README.md`).
 
 1. Clone the repo and enter it.
 2. Copy the env file: `cp .env.example .env`, then put your own CoinGecko API key after `COINGECKO_API_KEY=`. `.env` is git-ignored. Never commit it.
