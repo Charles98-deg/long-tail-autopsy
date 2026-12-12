@@ -5,6 +5,8 @@ liquidity collapse within 72 hours, compared with matched pools that did not tre
 
 **Live site:** https://trendautopsy.vercel.app (backup: https://charles98-deg.github.io/long-tail-autopsy/)
 
+**Demo video (2:23):** https://www.youtube.com/watch?v=fpYup9JoX6A
+
 Built for the CoinGecko x Superteam "Long Tail" hackathon, Analytics, Data & Media track.
 The whole project was built during the hackathon (first commit 1 Dec 2026), so there is no older project behind it.
 
