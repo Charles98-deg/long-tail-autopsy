@@ -144,8 +144,10 @@ Review these after. Each line: what, then why.
 ## 32. "Checked on Solana" panel (12 Dec 2026)
 - What: each coin page, and the page for any Solana pool address, reads the coin straight from a
   public Solana node: mint authority, freeze authority (and a Token-2022 permanent delegate), the
-  10 biggest holders' share with the pool left out, and the pool's own token balances beside
-  CoinGecko's reported pool value.
+  10 biggest holders' share with the pool left out, and the pool's own vault balances beside
+  CoinGecko's reported pool value. Vaults come from the pool account's bytes (PumpSwap, Raydium
+  AMM v4, Raydium CPMM layouts), trusted only when the two coin addresses there match the pool's
+  coins; free public nodes refuse the "all accounts of an owner" lookup, so that is not used.
 - Where it runs: in the visitor's browser (`site/solana.js`). Why: no server, secret or database
   write to add; every number is fresh; anyone can watch the calls in the browser's network tab.
   Cost: a busy public node can refuse; each line then says it could not be read, and a second node

@@ -6,9 +6,13 @@
 // One CoinGecko call (GeckoTerminal's keyless pool endpoint) says which coin the pool
 // trades and what CoinGecko thinks the pool holds. Everything else is asked of Solana:
 //   getAccountInfo           the coin's mint: who can make more, who can freeze, supply
-//   getTokenAccountsByOwner  the pool's own token accounts: what the pool really holds
+//   getAccountInfo           the pool account itself: where it keeps its two coins (its vaults)
+//   getMultipleAccounts      the two vaults: what the pool really holds
 //   getTokenLargestAccounts  the 20 biggest token accounts of the coin
 //   getMultipleAccounts      who owns those 20 accounts, so one wallet counts once
+// Free public nodes refuse the heavy "find every account of an owner" questions, so the pool's
+// vaults are read from the pool account's own bytes, for exchanges whose layout we know, and
+// a layout is only trusted when the two coin addresses it contains are the pool's two coins.
 import { isAddress, money, QUOTE_MINTS, shortAddr, utc } from "./model.js";
 
 // Free public nodes, tried in order. Both answer browsers (CORS) without a key.
@@ -67,31 +71,65 @@ export function mintFacts(value) {
   };
 }
 
-/** The token accounts the pool itself owns for one mint: total amount and their addresses. */
-export function ownAccounts(value) {
-  if (!Array.isArray(value)) return null;
-  let amount = 0;
-  const addresses = [];
-  for (const acc of value) {
-    const t = acc?.account?.data?.parsed?.info?.tokenAmount;
-    const ui = num(t?.uiAmountString);
-    if (!isAddress(acc?.pubkey) || !Number.isFinite(ui)) continue;
-    amount += ui;
-    addresses.push(acc.pubkey);
-  }
-  return { amount, addresses };
+const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+/** Bytes to a Solana address (base58). */
+export function base58(bytes) {
+  let n = 0n;
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  let out = "";
+  while (n > 0n) { out = ALPHABET[Number(n % 58n)] + out; n /= 58n; }
+  for (const b of bytes) { if (b !== 0) break; out = `1${out}`; }
+  return out;
 }
 
+const fromBase64 = (text) => {
+  const bin = atob(text);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+
+// Where an exchange's pool account stores its two coin addresses and its two vaults (byte offsets).
+// Pump.fun's PumpSwap is most of the study; Raydium's two common pool kinds are the rest.
+export const LAYOUTS = [
+  { name: "PumpSwap", mints: [43, 75], vaults: [139, 171] },
+  { name: "Raydium AMM v4", mints: [400, 432], vaults: [336, 368] },
+  { name: "Raydium CPMM", mints: [168, 200], vaults: [72, 104] },
+];
+
 /**
- * What the pool holds on Solana, valued at CoinGecko's own prices, beside CoinGecko's figure.
- * Null when the pool keeps no token accounts of its own (some exchanges pool every market's
- * coins in one shared account, so a single pool cannot be read this way).
+ * The pool's two vaults, read from the pool account (getAccountInfo, base64): { coinVault, quoteVault, layout }.
+ * Null when no known layout holds exactly this pool's two coins: then nothing is guessed.
  */
-export function poolCheck(coin, coinSide, quoteSide) {
-  if (!coinSide?.addresses.length || !quoteSide?.addresses.length) return null;
-  const chainUsd = coinSide.amount * coin.coinPrice + quoteSide.amount * coin.quotePrice;
+export function vaultsOf(value, coin) {
+  const raw = value?.data;
+  if (!Array.isArray(raw) || raw[1] !== "base64" || typeof raw[0] !== "string") return null;
+  let bytes;
+  try { bytes = fromBase64(raw[0]); } catch { return null; }
+  const key = (o) => base58(bytes.subarray(o, o + 32));
+  for (const l of LAYOUTS) {
+    if (bytes.length < Math.max(...l.mints, ...l.vaults) + 32) continue;
+    const [m0, m1] = l.mints.map(key);
+    const [v0, v1] = l.vaults.map(key);
+    if (m0 === coin.mint && m1 === coin.quoteMint) return { coinVault: v0, quoteVault: v1, layout: l.name };
+    if (m1 === coin.mint && m0 === coin.quoteMint) return { coinVault: v1, quoteVault: v0, layout: l.name };
+  }
+  return null;
+}
+
+/** A vault's balance from getMultipleAccounts (jsonParsed); null unless it holds the expected coin. */
+export function vaultAmount(acc, mint) {
+  const info = acc?.data?.parsed?.info;
+  const ui = num(info?.tokenAmount?.uiAmountString);
+  return info?.mint === mint && Number.isFinite(ui) ? ui : null;
+}
+
+/** What the pool holds on Solana, valued at CoinGecko's own prices, beside CoinGecko's figure. */
+export function poolCheck(coin, coinAmount, quoteAmount) {
+  if (coinAmount === null || quoteAmount === null) return null;
+  const chainUsd = coinAmount * coin.coinPrice + quoteAmount * coin.quotePrice;
   const gap = coin.reserveUsd > 0 && Number.isFinite(chainUsd) ? chainUsd / coin.reserveUsd - 1 : NaN;
-  return { coinAmount: coinSide.amount, quoteAmount: quoteSide.amount, chainUsd, coingeckoUsd: coin.reserveUsd, gap };
+  return { coinAmount, quoteAmount, chainUsd, coingeckoUsd: coin.reserveUsd, gap };
 }
 
 /**
@@ -156,7 +194,7 @@ export function lines(check) {
     out.push({ label: "Share held by the 10 biggest holders", value: `${holders.share.toFixed(1)}% of all coins (${why}).`, warn: holders.share >= 50 });
   }
   if (pool === null) out.push({ label: "Money in the pool, read on Solana", value: failed("pool") });
-  else if (pool === "shared") out.push({ label: "Money in the pool, read on Solana", value: "This exchange keeps many pools’ coins in shared accounts, so this one pool cannot be read on its own yet." });
+  else if (pool === "unknown") out.push({ label: "Money in the pool, read on Solana", value: "We do not yet know how this exchange lays out its pools, so this one cannot be read on its own." });
   else if (pool) {
     const agree = Number.isFinite(pool.gap)
       ? Math.abs(pool.gap) < 0.05
@@ -176,24 +214,32 @@ export const readAt = (ms) => utc(new Date(ms).toISOString());
 
 // ---- Reading (the only part that touches the network) ----
 
-/** One JSON-RPC call, trying each public node in turn. */
-export async function rpc(method, params, fetchFn = fetch) {
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const reason = (e) => (e?.name === "TimeoutError" ? "no answer in time"
+  : e?.message === "HTTP 429" ? "busy" : e?.message === "HTTP 403" ? "refused" : e?.message === "Failed to fetch" ? "could not connect" : e?.message ?? "error");
+
+/** One JSON-RPC call, trying each public node in turn; a busy node gets one second try. */
+export async function rpc(method, params, fetchFn = fetch, nodes = RPCS, pause = 1200) {
   const why = [];
-  for (const url of RPCS) {
-    try {
-      const res = await fetchFn(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (json?.error) throw new Error(`RPC ${json.error.code}`);
-      if (!("result" in (json ?? {}))) throw new Error("no result");
-      return json.result;
-    } catch (e) {
-      why.push(`${new URL(url).hostname}: ${e?.name === "TimeoutError" ? "no answer in time" : e?.message === "Failed to fetch" ? "could not connect" : e?.message ?? "error"}`);
+  for (const url of nodes) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetchFn(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json?.error) throw new Error(`node error ${json.error.code}`);
+        if (!("result" in (json ?? {}))) throw new Error("no result");
+        return json.result;
+      } catch (e) {
+        if (e?.message === "HTTP 429" && attempt === 0) { await wait(pause); continue; }
+        why.push(`${new URL(url).hostname}: ${reason(e)}`);
+        break;
+      }
     }
   }
   throw new Error(why.join("; ") || "no node answered");
@@ -206,7 +252,7 @@ const settle = (p, errors, part) => p.then((v) => v, (e) => { if (errors) errors
  * Everything the panel needs, for one pool. Never throws: a part that cannot be read is null.
  * Returns { coin, mint, pool, holders, at }, or { failed: true } when even the coin is unknown.
  */
-export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now) {
+export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now, pause = 1200) {
   const url = poolInfoUrl(poolAddress);
   if (!url) return { failed: true };
   let coin;
@@ -220,28 +266,36 @@ export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now
 
   const parsed = { encoding: "jsonParsed" };
   const errors = {};
-  const [mintRes, coinSideRes, quoteSideRes, largestRes] = await Promise.all([
-    settle(rpc("getAccountInfo", [coin.mint, parsed], fetchFn), errors, "mint"),
-    settle(rpc("getTokenAccountsByOwner", [poolAddress, { mint: coin.mint }, parsed], fetchFn), errors, "pool"),
-    settle(rpc("getTokenAccountsByOwner", [poolAddress, { mint: coin.quoteMint }, parsed], fetchFn), errors, "pool"),
-    settle(rpc("getTokenLargestAccounts", [coin.mint], fetchFn), errors, "holders"),
+  const ask = (method, params, part, nodes) => settle(rpc(method, params, fetchFn, nodes, pause), errors, part);
+  const [mintRes, poolRes] = await Promise.all([
+    ask("getAccountInfo", [coin.mint, parsed], "mint"),
+    ask("getAccountInfo", [poolAddress, { encoding: "base64" }], "pool"),
   ]);
-
   const mint = mintRes === undefined ? null : mintFacts(mintRes?.value) ?? null;
-  const coinSide = coinSideRes === undefined ? undefined : ownAccounts(coinSideRes?.value);
-  const quoteSide = quoteSideRes === undefined ? undefined : ownAccounts(quoteSideRes?.value);
-  let pool;
-  if (coinSide === undefined || quoteSide === undefined || coinSide === null || quoteSide === null) pool = null;
-  else pool = poolCheck(coin, coinSide, quoteSide) ?? "shared";
+
+  let pool = null;
+  const vaults = poolRes === undefined ? undefined : vaultsOf(poolRes?.value, coin);
+  if (vaults === null) pool = "unknown";
+  else if (vaults) {
+    const got = await ask("getMultipleAccounts", [[vaults.coinVault, vaults.quoteVault], parsed], "pool");
+    if (got !== undefined) {
+      pool = poolCheck(coin, vaultAmount(got?.value?.[0], coin.mint), vaultAmount(got?.value?.[1], coin.quoteMint));
+      if (pool) pool.layout = vaults.layout;
+      else errors.pool = "the vaults did not hold the pool’s coins";
+    }
+  }
 
   let holders = null;
-  const largest = largestRes?.value;
-  if (Array.isArray(largest) && mint) {
-    const addrs = largest.map((a) => a?.address).filter(isAddress);
-    const ownersRes = addrs.length ? await settle(rpc("getMultipleAccounts", [addrs, parsed], fetchFn), errors, "owners") : { value: [] };
-    const owners = ownersOf(addrs, ownersRes?.value);
-    const poolAccounts = [...(coinSide?.addresses ?? []), ...(quoteSide?.addresses ?? [])];
-    holders = topHolders(largest, owners, poolAddress, poolAccounts, mint.supply);
+  if (mint) {
+    // The busiest question: the second node first, as the first refuses it for browsers.
+    const largestRes = await ask("getTokenLargestAccounts", [coin.mint], "holders", [...RPCS].reverse());
+    const largest = largestRes?.value;
+    if (Array.isArray(largest)) {
+      const addrs = largest.map((x) => x?.address).filter(isAddress);
+      const ownersRes = addrs.length ? await ask("getMultipleAccounts", [addrs, parsed], "owners") : { value: [] };
+      const owners = ownersOf(addrs, ownersRes?.value);
+      holders = topHolders(largest, owners, poolAddress, vaults ? [vaults.coinVault, vaults.quoteVault] : [], mint.supply);
+    }
   }
   return { coin, mint, pool, holders, errors, at: now() };
 }

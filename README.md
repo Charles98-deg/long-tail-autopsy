@@ -79,14 +79,17 @@ node, in the visitor's browser. Read-only: no wallet, no signature, no fee, no k
 | Can anyone make more of this coin? | `getAccountInfo` on the coin's mint, `jsonParsed` | `mintAuthority`: empty means nobody can |
 | Can anyone freeze holders' coins? | same call | `freezeAuthority`; for newer Token-2022 coins also a `permanentDelegate` |
 | Share held by the 10 biggest holders | `getTokenLargestAccounts`, then `getMultipleAccounts` for the owners | the 20 biggest token accounts, grouped by owner, with the pool's own accounts left out |
-| Money in the pool, read on Solana | `getTokenAccountsByOwner` (owner = pool, one call per side) | what the pool really holds, valued at CoinGecko's prices and set beside CoinGecko's `reserve_in_usd` |
+| Money in the pool, read on Solana | `getAccountInfo` on the pool account, then `getMultipleAccounts` on its two vaults | the pool's own bytes say where it keeps its two coins; the vault balances are what it really holds, valued at CoinGecko's prices and set beside CoinGecko's `reserve_in_usd` |
 
 One CoinGecko call (GeckoTerminal's keyless `/networks/solana/pools/{address}`) says which coin the
 pool trades and what CoinGecko reports. Nodes used: `api.mainnet-beta.solana.com`, then
 `solana-rpc.publicnode.com` if the first is busy. Each line fails on its own and says so.
-Limits, stated on the page: exchanges that keep many pools' coins in one shared account (for
-example Raydium's older pools) cannot be read pool by pool, and the panel says so; the holder
-share covers the 20 biggest accounts. A "yes" is a warning sign, not proof of a scam.
+Limits, stated on the page: the pool's vaults are read only for exchanges whose pool layout the
+code knows (PumpSwap, which is most of the study, Raydium AMM v4 and Raydium CPMM), and a layout is
+trusted only when the two coin addresses inside it are exactly the pool's two coins; any other
+exchange gets a plain "cannot be read on its own" line, never a guess. Free public nodes refuse
+some questions at busy times; the line then says which node refused. The holder share covers the
+20 biggest accounts. A "yes" is a warning sign, not proof of a scam.
 
 The panel is display only. It never feeds the study, its rules or its count (`docs/DECISIONS.md`
 item 32).
