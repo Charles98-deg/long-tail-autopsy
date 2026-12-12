@@ -86,6 +86,7 @@ export function poolView(row, now) {
     name: cleanText(row.pool_name, "Unnamed coin"),
     dex: cleanText(row.dex_id, "exchange not given"),
     rank: Number.isFinite(number(row.rank_at_entry)) ? `#${number(row.rank_at_entry)}` : "—",
+    t0: row.t0,
     entered: utc(row.t0),
     age: age(row.age_at_t0_s),
     created: createdAt(row.t0, row.age_at_t0_s),
@@ -289,7 +290,8 @@ export function resultView(r) {
 export const ENTRY_END = Date.parse("2026-12-11T23:59:59Z");
 
 export function studyProgress(views, now) {
-  const main = views.filter((v) => !v.outside);
+  // Window 1 only: window-2 coins are on the daily scoreboard instead (rolling rules item 6).
+  const main = views.filter((v) => !v.outside && v.window !== 2);
   const finished = main.filter((v) => !v.checks.some((c) => c.state === "not yet due")).length;
   const paired = main.filter((v) => v.lookalikes > 0).length;
   return {
@@ -498,4 +500,71 @@ export function createdAt(t0, ageSeconds) {
   const a = Number(ageSeconds);
   if (Number.isNaN(t) || !Number.isFinite(a) || a < 0) return "—";
   return utc(new Date(t - a * 1000).toISOString());
+}
+
+// ---- Rolling rules v1 (docs/METHODOLOGY_AMENDMENT_2026-12-12_ROLLING.md) ----
+// Coin results (item 7) and the daily scoreboard (items 9 to 13), from the public coin-result and
+// scoreboard views. Words come from the row's status code, never from free text.
+// Second lock, on top of the database's: nothing is shown before the 15 Dec 01:15 UTC count
+// (rules of 8 Dec), whatever a row says.
+export const ROLLING_OPENS = ANSWER_AT;
+const COIN_WORDS = {
+  collapse: "Coin’s money fell 80% or more",
+  migration: "Pool fell 80% or more, coin’s money held",
+  drop_unclear: "Pool fell 80% or more, coin-wide unclear",
+  no_drop: "No 80% drop seen",
+  censored: "Stopped: it trended",
+  not_enough_data: "Not enough data",
+};
+export const RESULT_HOURS = 74; // 72-hour check, its 60-minute retry, and the hourly publishing job
+
+export function coinResult(rows, address, now = Date.now()) {
+  if (!Array.isArray(rows) || now < ROLLING_OPENS) return null;
+  const mine = rows.find((r) => r.role === "trending" && r.pool === address);
+  if (!mine) return null;
+  const word = (r) => COIN_WORDS[r.status] ?? "Not enough data";
+  const at = (r) => (finite(r.status_at_h) ? ` (first seen at ${number(r.status_at_h)}h)` : "");
+  const looks = rows.filter((r) => r.event_id === mine.event_id && r.role === "lookalike")
+    .sort((a, b) => String(a.pool).localeCompare(String(b.pool)))
+    .map((r) => ({ address: cleanText(r.pool, ""), words: word(r) + at(r),
+      start: money(r.l0) ?? "—", end: money(r.l_72h) ?? "no figure" }));
+  return { words: word(mine) + at(mine), window: number(mine.study_window), start: money(mine.l0) ?? "—",
+    end: money(mine.l_72h) ?? "no figure", lookalikes: looks };
+}
+
+// Time left until a coin's result is due to be published. Time only, no outcome.
+export function resultClock(t0, now, window = 2) {
+  if (window === 1) return now < ANSWER_AT
+    ? "This coin’s result is published after the 15 Dec count."
+    : "This coin’s result appears here shortly after the 15 Dec count.";
+  const due = Date.parse(t0) + RESULT_HOURS * 3600 * 1000;
+  if (Number.isNaN(due)) return "";
+  const left = due - now;
+  if (left <= 0) return "Result due now: it appears here once its last check-in is in.";
+  const h = Math.ceil(left / 3600000);
+  return h <= 1 ? "Result in under an hour." : `Result in about ${h} hours.`;
+}
+
+const LOOK_SETS = [74, 111, 148];
+export function scoreboardView(row, now = Date.now()) {
+  if (!row || now < ROLLING_OPENS) return null;
+  const n = finite(row.comparable_sets) ? number(row.comparable_sets) : 0;
+  const share = (v) => (finite(v) ? percent(v) : "not yet");
+  const head = n
+    ? `Since 15 Dec: of ${n} trending ${n === 1 ? "coin" : "coins"} with a finished comparison, ${share(row.trending_share)} lost most of their money (80% or more) within 3 days. Similar coins that did not trend: ${share(row.control_share)}.`
+    : "Since 15 Dec: no trending coin has finished its 3 days with a comparison yet.";
+  let label;
+  if (row.label === "answer") {
+    const k = finite(row.answer_check) ? number(row.answer_check) : null;
+    const sets = k ? LOOK_SETS[k - 1] : null;
+    label = `Answer from fixed check ${k ?? "?"} (${sets ?? "?"} comparisons): trending coins lost most of their money ${row.answer === "less_often" ? "less" : "more"} often than similar coins that did not trend.`;
+  } else if (row.label === "no_difference_shown") {
+    label = "No difference shown at this size: none of the three fixed checks found one.";
+  } else if (row.label === "too_early") {
+    label = `Too early: shown, not a finding. A first fixed check comes at ${row.next_check_sets ?? 74} comparisons (now ${n}).`;
+  } else {
+    label = `Early read: no claim either way. The next fixed check comes at ${row.next_check_sets ?? "?"} comparisons (now ${n}).`;
+  }
+  const range = finite(row.ci_low) && finite(row.ci_high) ? `${signed(row.ci_low)} to ${signed(row.ci_high)} points` : "not computed";
+  return { head, label, range, day: cleanText(row.day, ""), limited: row.data_quality_limited === true };
 }

@@ -140,6 +140,53 @@ Source: `supabase/migrations/20261208190000_status.sql`. Use it for the "last up
 | `high_alerts_1h` | integer | no | Serious alerts in the hour before that run ended |
 | `brake_stopped` | boolean | no | True when the daily call limit has stopped the watcher |
 
+## `coin_results_v`: one row per coin and per primary lookalike, once its 72 hours are over
+
+Rolling rules v1, item 7 (`docs/METHODOLOGY_AMENDMENT_2026-12-12_ROLLING.md`). Written once by `scripts/rolling_publish.py`; never changed. Window-1 rows are hidden from the public until the window-1 result is revealed. Token totals stay private.
+
+| Field | Type | Empty? | Meaning |
+|---|---|---|---|
+| `event_id` | text | no | The study event (one trending coin and its lookalikes) |
+| `pool` | text | no | Pool address |
+| `study_window` | smallint | no | 1 or 2 |
+| `role` | text | no | trending or lookalike (trending, lookalike) |
+| `t0` | timestamp with time zone | no | Time the trending coin was first seen in the top 40 |
+| `grp` | text | no | main or outside (the trending coin's group) |
+| `l0` | numeric | yes | Liquidity in USD at t0 |
+| `l_1h` | numeric | yes | Liquidity in USD at the 1h check, empty if not read |
+| `l_6h` | numeric | yes | Same at 6h |
+| `l_24h` | numeric | yes | Same at 24h |
+| `l_48h` | numeric | yes | Same at 48h |
+| `l_72h` | numeric | yes | Same at 72h |
+| `status` | text | no | Rolling rules item 7 (collapse, migration, drop_unclear, no_drop, censored, not_enough_data) |
+| `status_words` | text | no | The status in plain words |
+| `status_at_h` | smallint | yes | Check (hours) where a fall was first seen |
+| `published_at` | timestamp with time zone | no | When the row was written |
+
+## `scoreboard_v`: one row per UTC day for the rolling study (window 2 onward)
+
+Rolling rules v1, items 9 to 13. Written once a day from 01:15 UTC; never changed. The 95% range is descriptive; only a fixed check in `checks` can give an answer.
+
+| Field | Type | Empty? | Meaning |
+|---|---|---|---|
+| `day` | date | no | UTC day of this scoreboard row |
+| `written_at` | timestamp with time zone | no | When the row was written |
+| `finished_sets` | integer | no | Rolling-study main-group sets whose coin result is out |
+| `comparable_sets` | integer | no | Of those, sets with a counted check on both sides (item 23) |
+| `trending_share` | numeric | yes | Weighted 72h share of trending coins whose money fell 80%+ |
+| `control_share` | numeric | yes | Same for lookalikes |
+| `difference` | numeric | yes | trending_share minus control_share |
+| `ci_low` | numeric | yes | Descriptive 95% range, low edge (never a claim) |
+| `ci_high` | numeric | yes | Descriptive 95% range, high edge |
+| `trending_unknown_share` | numeric | yes | Not-enough-data share, trending coins |
+| `control_unknown_share` | numeric | yes | Not-enough-data share, lookalikes |
+| `data_quality_limited` | boolean | no | Either share above 15% |
+| `label` | text | no | Rolling rules item 13 (too_early, early_read, answer, no_difference_shown) |
+| `next_check_sets` | integer | yes | Comparable sets needed for the next fixed check |
+| `answer` | text | yes | more_often or less_often, set only when a fixed check crossed |
+| `answer_check` | smallint | yes | Which fixed check (1 to 3) gave the answer |
+| `checks` | jsonb | no | Each fixed check: sets, made, level, range, answer |
+
 ## Hidden until the 15 Dec scoring
 
 - The overall result. The database returns no row before `reveal_at`, which cannot be earlier than 15 Dec 01:15 UTC.

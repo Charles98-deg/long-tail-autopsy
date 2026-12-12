@@ -63,7 +63,49 @@ export const STATUS_FIELDS = [
   "brake_stopped",
 ];
 
+export const COIN_FIELDS = [
+  "event_id",
+  "pool",
+  "study_window",
+  "role",
+  "t0",
+  "grp",
+  "l0",
+  "l_1h",
+  "l_6h",
+  "l_24h",
+  "l_48h",
+  "l_72h",
+  "status",
+  "status_words",
+  "status_at_h",
+  "published_at",
+];
+
+export const SCOREBOARD_FIELDS = [
+  "day",
+  "written_at",
+  "finished_sets",
+  "comparable_sets",
+  "trending_share",
+  "control_share",
+  "difference",
+  "ci_low",
+  "ci_high",
+  "trending_unknown_share",
+  "control_unknown_share",
+  "data_quality_limited",
+  "label",
+  "next_check_sets",
+  "answer",
+  "answer_check",
+  "checks",
+];
+
 export const boardUrl = (base) => `${base}/rest/v1/board_v?select=${BOARD_FIELDS.join(",")}&order=t0.desc`;
 export const resultUrl = (base) => `${base}/rest/v1/result_v?select=${RESULT_FIELDS.join(",")}`;
 
 export const statusUrl = (base) => `${base}/rest/v1/status_v?select=${STATUS_FIELDS.join(",")}`;
+// Rolling rules v1 (items 7 and 9): coin results, and the latest scoreboard rows.
+export const coinsUrl = (base) => `${base}/rest/v1/coin_results_v?select=${COIN_FIELDS.join(",")}&order=t0.desc`;
+export const scoreboardUrl = (base) => `${base}/rest/v1/scoreboard_v?select=${SCOREBOARD_FIELDS.join(",")}&order=day.desc&limit=1`;

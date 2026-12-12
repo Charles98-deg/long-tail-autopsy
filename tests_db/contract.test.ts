@@ -20,7 +20,7 @@ afterAll(async () => { await db.end(); });
 
 describe("contract, database side", () => {
   test("each view has exactly the listed columns and types", async () => {
-    for (const v of ["board_v", "result_v", "status_v"]) {
+    for (const v of ["board_v", "result_v", "status_v", "coin_results_v", "scoreboard_v"]) {
       const cols = await db`select column_name, data_type from information_schema.columns
         where table_schema = 'public' and table_name = ${v} order by ordinal_position`;
       expect(cols.map((c: any) => [c.column_name, c.data_type]))

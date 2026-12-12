@@ -8,6 +8,7 @@ const root = join(import.meta.dir, "..");
 const contract = JSON.parse(readFileSync(join(root, "docs/contract.json"), "utf8"));
 const row = (over: Record<string, unknown> = {}) => ({ ...contract.board_v.example, ...over });
 const NOW = Date.parse("2026-12-09T17:10:00Z");
+const AFTER = Date.parse("2026-12-15T01:15:00Z");
 const A = "EXAMPLE1111111111111111111111111111111111111";
 const B = "So11111111111111111111111111111111111111112";
 
@@ -488,5 +489,53 @@ describe("study progress before the count", () => {
     expect(m.progressLine(pr, Date.parse("2026-12-15T02:00:00Z"))).toBe("The count runs on 15 Dec between 01:15 and 06:00 UTC. The answer appears on the results page once it finishes.");
     expect(m.progressLine(m.studyProgress([], AFTER_ENTRY), AFTER_ENTRY)).toBe("No trending coin has joined the study yet.");
     expect(m.earlyLine(pr)).toBe("A firm yes or no needs at least 100 trending coins with comparison coins. We have 2, so the 15 Dec result will be published as an early read, with no claim either way.");
+  });
+});
+
+describe("rolling rules v1: coin results, clock, scoreboard", () => {
+  const rows = [
+    { event_id: "e", pool: "T1", role: "trending", study_window: 2, status: "collapse", status_at_h: 24, l0: 1000, l_72h: 100 },
+    { event_id: "e", pool: "C2", role: "lookalike", study_window: 2, status: "no_drop", status_at_h: null, l0: 900, l_72h: 880 },
+    { event_id: "e", pool: "C1", role: "lookalike", study_window: 2, status: "censored", status_at_h: null, l0: 800, l_72h: null },
+    { event_id: "f", pool: "T9", role: "trending", study_window: 2, status: "weird", l0: 1, l_72h: 1 },
+  ];
+  test("a coin result names its status and its lookalikes, in a fixed order", () => {
+    const r = m.coinResult(rows, "T1", AFTER)!;
+    expect(r.words).toBe("Coin’s money fell 80% or more (first seen at 24h)");
+    expect(r.lookalikes.map((l: any) => l.address)).toEqual(["C1", "C2"]);
+    expect(r.lookalikes[0].words).toBe("Stopped: it trended");
+    expect(r.lookalikes[0].end).toBe("no figure");
+  });
+  test("unknown status codes never show free text", () => {
+    expect(m.coinResult(rows, "T9", AFTER)!.words).toBe("Not enough data");
+    expect(m.coinResult(rows, "nope", AFTER)).toBeNull();
+    expect(m.coinResult(undefined, "T1", AFTER)).toBeNull();
+    // Second lock: nothing shows before the 15 Dec 01:15 UTC count, whatever the rows say.
+    expect(m.coinResult(rows, "T1", AFTER - 1)).toBeNull();
+    expect(m.coinResult(rows, "T1", NOW)).toBeNull();
+  });
+  test("the clock gives time only", () => {
+    const t0 = "2026-12-16T00:00:00Z";
+    expect(m.resultClock(t0, Date.parse("2026-12-16T02:00:00Z"))).toBe("Result in about 72 hours.");
+    expect(m.resultClock(t0, Date.parse("2026-12-19T01:30:00Z"))).toBe("Result in under an hour.");
+    expect(m.resultClock(t0, Date.parse("2026-12-20T00:00:00Z"))).toContain("due now");
+    expect(m.resultClock("2026-12-10T00:00:00Z", Date.parse("2026-12-13T00:00:00Z"), 1)).toContain("after the 15 Dec count");
+  });
+  test("scoreboard labels follow rolling rules item 13", () => {
+    const base = { day: "2026-12-20", comparable_sets: 12, trending_share: 0.5, control_share: 0.25, ci_low: -0.1, ci_high: 0.6, data_quality_limited: false, checks: [] };
+    expect(m.scoreboardView({ ...base, label: "too_early", next_check_sets: 74 }, AFTER)!.label).toContain("Too early");
+    expect(m.scoreboardView({ ...base, label: "early_read", next_check_sets: 111 }, AFTER)!.label).toContain("next fixed check comes at 111");
+    const a = m.scoreboardView({ ...base, label: "answer", answer: "more_often", answer_check: 1 }, AFTER)!;
+    expect(a.label).toContain("fixed check 1 (74 comparisons)");
+    expect(a.label).toContain("more often");
+    expect(m.scoreboardView({ ...base, label: "no_difference_shown" }, AFTER)!.label).toContain("No difference shown");
+    expect(m.scoreboardView({ ...base, label: "early_read" }, AFTER)!.head).toContain("50.0%");
+    expect(m.scoreboardView(null, AFTER)).toBeNull();
+    expect(m.scoreboardView({ ...base, label: "early_read" }, AFTER - 1)).toBeNull();
+  });
+  test("window-2 coins stay out of the window-1 progress", () => {
+    const w1 = m.poolView(row({ t0: "2026-12-10T10:00:00Z" }), NOW);
+    const w2 = m.poolView(row({ t0: "2026-12-16T10:00:00Z", pool_address: "W2" }), NOW);
+    expect(m.studyProgress([w1, w2], NOW).coins).toBe(1);
   });
 });

@@ -444,5 +444,272 @@
       "high_alerts_1h": 0,
       "brake_stopped": false
     }
+  },
+  "coin_results_v": {
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "text",
+        "nullable": false,
+        "meaning": "The study event (one trending coin and its lookalikes)"
+      },
+      {
+        "name": "pool",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Pool address"
+      },
+      {
+        "name": "study_window",
+        "type": "smallint",
+        "nullable": false,
+        "meaning": "1 or 2"
+      },
+      {
+        "name": "role",
+        "type": "text",
+        "nullable": false,
+        "meaning": "trending or lookalike",
+        "values": [
+          "trending",
+          "lookalike"
+        ]
+      },
+      {
+        "name": "t0",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "Time the trending coin was first seen in the top 40"
+      },
+      {
+        "name": "grp",
+        "type": "text",
+        "nullable": false,
+        "meaning": "main or outside (the trending coin's group)"
+      },
+      {
+        "name": "l0",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Liquidity in USD at t0"
+      },
+      {
+        "name": "l_1h",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Liquidity in USD at the 1h check, empty if not read"
+      },
+      {
+        "name": "l_6h",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same at 6h"
+      },
+      {
+        "name": "l_24h",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same at 24h"
+      },
+      {
+        "name": "l_48h",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same at 48h"
+      },
+      {
+        "name": "l_72h",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same at 72h"
+      },
+      {
+        "name": "status",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Rolling rules item 7",
+        "values": [
+          "collapse",
+          "migration",
+          "drop_unclear",
+          "no_drop",
+          "censored",
+          "not_enough_data"
+        ]
+      },
+      {
+        "name": "status_words",
+        "type": "text",
+        "nullable": false,
+        "meaning": "The status in plain words"
+      },
+      {
+        "name": "status_at_h",
+        "type": "smallint",
+        "nullable": true,
+        "meaning": "Check (hours) where a fall was first seen"
+      },
+      {
+        "name": "published_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "When the row was written"
+      }
+    ],
+    "example": {
+      "event_id": "0000000000000000000000000000000000000000000000000000000000000000",
+      "pool": "EXAMPLEPOOL1111111111111111111111111111111",
+      "study_window": 2,
+      "role": "trending",
+      "t0": "2026-12-16T10:00:05+00:00",
+      "grp": "main",
+      "l0": 10000,
+      "l_1h": 9500,
+      "l_6h": 4000,
+      "l_24h": 1500,
+      "l_48h": 1200,
+      "l_72h": 1100,
+      "status": "collapse",
+      "status_words": "Coin's money fell 80% or more",
+      "status_at_h": 24,
+      "published_at": "2026-12-19T11:20:30+00:00"
+    }
+  },
+  "scoreboard_v": {
+    "fields": [
+      {
+        "name": "day",
+        "type": "date",
+        "nullable": false,
+        "meaning": "UTC day of this scoreboard row"
+      },
+      {
+        "name": "written_at",
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "meaning": "When the row was written"
+      },
+      {
+        "name": "finished_sets",
+        "type": "integer",
+        "nullable": false,
+        "meaning": "Rolling-study main-group sets whose coin result is out"
+      },
+      {
+        "name": "comparable_sets",
+        "type": "integer",
+        "nullable": false,
+        "meaning": "Of those, sets with a counted check on both sides (item 23)"
+      },
+      {
+        "name": "trending_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Weighted 72h share of trending coins whose money fell 80%+"
+      },
+      {
+        "name": "control_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Same for lookalikes"
+      },
+      {
+        "name": "difference",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "trending_share minus control_share"
+      },
+      {
+        "name": "ci_low",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Descriptive 95% range, low edge (never a claim)"
+      },
+      {
+        "name": "ci_high",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Descriptive 95% range, high edge"
+      },
+      {
+        "name": "trending_unknown_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Not-enough-data share, trending coins"
+      },
+      {
+        "name": "control_unknown_share",
+        "type": "numeric",
+        "nullable": true,
+        "meaning": "Not-enough-data share, lookalikes"
+      },
+      {
+        "name": "data_quality_limited",
+        "type": "boolean",
+        "nullable": false,
+        "meaning": "Either share above 15%"
+      },
+      {
+        "name": "label",
+        "type": "text",
+        "nullable": false,
+        "meaning": "Rolling rules item 13",
+        "values": [
+          "too_early",
+          "early_read",
+          "answer",
+          "no_difference_shown"
+        ]
+      },
+      {
+        "name": "next_check_sets",
+        "type": "integer",
+        "nullable": true,
+        "meaning": "Comparable sets needed for the next fixed check"
+      },
+      {
+        "name": "answer",
+        "type": "text",
+        "nullable": true,
+        "meaning": "more_often or less_often, set only when a fixed check crossed"
+      },
+      {
+        "name": "answer_check",
+        "type": "smallint",
+        "nullable": true,
+        "meaning": "Which fixed check (1 to 3) gave the answer"
+      },
+      {
+        "name": "checks",
+        "type": "jsonb",
+        "nullable": false,
+        "meaning": "Each fixed check: sets, made, level, range, answer"
+      }
+    ],
+    "example": {
+      "day": "2026-12-20",
+      "written_at": "2026-12-20T01:20:40+00:00",
+      "finished_sets": 31,
+      "comparable_sets": 30,
+      "trending_share": 0.5,
+      "control_share": 0.3,
+      "difference": 0.2,
+      "ci_low": -0.05,
+      "ci_high": 0.42,
+      "trending_unknown_share": 0.03,
+      "control_unknown_share": 0.05,
+      "data_quality_limited": false,
+      "label": "early_read",
+      "next_check_sets": 74,
+      "answer": null,
+      "answer_check": null,
+      "checks": [
+        {
+          "check": 1,
+          "sets": 74,
+          "made": false
+        }
+      ]
+    }
   }
 }

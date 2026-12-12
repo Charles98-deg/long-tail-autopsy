@@ -1,5 +1,5 @@
 // Fetch, route, draw. Every string from the database goes in as a text node.
-import { boardUrl, resultUrl, statusUrl } from "./contract.js";
+import { boardUrl, coinsUrl, resultUrl, scoreboardUrl, statusUrl } from "./contract.js";
 import { SUPABASE_KEY, SUPABASE_URL, X_URL } from "./config.js";
 import * as m from "./model.js";
 import * as sol from "./solana.js";
@@ -10,7 +10,7 @@ const REPO = "https://github.com/Charles98-deg/long-tail-autopsy";
 const $ = (id) => document.getElementById(id);
 
 // Each source is undefined while loading and null when it could not be read.
-const data = { board: undefined, result: undefined, status: undefined };
+const data = { board: undefined, result: undefined, status: undefined, coins: undefined, scoreboard: undefined };
 let query = "";
 
 function el(tag, props = {}, ...children) {
@@ -232,7 +232,7 @@ function calendarLink() {
 const STEPS = [
   ["watch", "Watch", "Every 15 minutes we check CoinGecko’s list of Solana coins that are suddenly popular, and note how much money is inside each one."],
   ["compare", "Compare", "For each popular coin we pick up to three similar coins that did not trend, as a fair comparison."],
-  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. On 15 Dec we count them all, once, and publish the first results."],
+  ["lock", "Reveal", "We check every coin again after 1, 6, 24, 48 and 72 hours. The first results are counted on 15 Dec. After that, each new coin’s result is published when its 72 hours end, and a scoreboard updates every day."],
 ];
 
 function liveNumbers(all) {
@@ -243,6 +243,25 @@ function liveNumbers(all) {
     num(c ? String(c.pools) : "…", "coins followed"),
     num(c ? String(c.read) : "…", "check-ins done"),
     num(cd.done ? "Today" : String(cd.days), cd.done ? "first results are counted" : cd.days === 1 ? "day until first results" : "days until first results"));
+}
+
+// Rolling rules v1: the daily scoreboard (items 9 to 13). Window 2 only, never pooled with window 1.
+function rollingEl() {
+  const opens = Date.parse("2026-12-15T01:15:00Z");
+  if (data.scoreboard === undefined) return loading("Loading the daily scoreboard.");
+  const row = Array.isArray(data.scoreboard) ? data.scoreboard[0] : null;
+  const sb = m.scoreboardView(row);
+  if (!sb) {
+    return el("div", { class: "rolling" },
+      p(Date.now() < opens
+        ? "From 15 Dec 01:15 UTC a second window opens: each new trending coin gets its own result when its 72 hours end, and a scoreboard is written every day."
+        : "The daily scoreboard appears after its first run, once coins from the second window finish their 72 hours."),
+      note("A firm yes or no is allowed only at three fixed checks (74, 111 and 148 comparisons), with an error budget spread across them, so looking every day cannot produce a false alarm."));
+  }
+  return el("div", { class: "rolling" },
+    el("p", { class: "lede" }, sb.head),
+    el("p", {}, el("strong", {}, sb.label)),
+    note(`Scoreboard of ${sb.day} (UTC). Range for information only (95%): ${sb.range}.${sb.limited ? " More than 15% of results are not enough data." : ""}`));
 }
 
 function homeView() {
@@ -274,7 +293,9 @@ function homeView() {
     countdownEl(),
     seal(m.SEAL_BOARD, "clock"),
     el("p", { class: "sectionlede" }, m.WHY_WAIT),
-    el("div", { class: "actions" }, btn("#answer", "What we will publish"), calendarLink()));
+    h2("After 15 Dec: answers every day"),
+    rollingEl(),
+    el("div", { class: "actions" }, btn("#answer", "See the answer page"), calendarLink()));
   const last = el("section", { class: "block final" },
     el("h2", {}, "Ready to see the track record?"),
     el("p", { class: "sectionlede" }, "Every coin we follow, newest first, with its money at the start and at the latest check."),
@@ -425,6 +446,20 @@ function solanaBlock(address) {
   return box;
 }
 
+// Rolling rules v1, item 7: a coin's result once its 72 hours are over; before then, time left.
+function coinResultEls(v) {
+  const r = m.coinResult(data.coins, v.address);
+  if (r) return [el("p", { class: "result-line" }, el("strong", {}, r.words)),
+    note(`Started with ${r.start}; at 72h ${r.end}. Computed by our fixed rules, not a verdict on the coin.`)];
+  return [seal(m.SEAL_POOL), note(m.resultClock(v.t0, Date.now(), v.window))];
+}
+function lookalikeEls(v) {
+  const r = m.coinResult(data.coins, v.address);
+  if (!r || !r.lookalikes.length) return [];
+  return [list("ul", r.lookalikes.map((l) => el("span", {}, el("a", { class: "tap", href: m.links(l.address)?.gecko ?? "#", rel: "noopener noreferrer" }, `${l.address.slice(0, 4)}…${l.address.slice(-4)}`),
+    `: ${l.words}. Start ${l.start}; at 72h ${l.end}.`)))];
+}
+
 function poolView(address) {
   if (!address) return [h1("Not a coin address"), p("The link does not contain a Solana pool address.")];
   if (data.board === undefined) return [h1("Coin"), loading("Loading.")];
@@ -435,13 +470,14 @@ function poolView(address) {
     h1(v.name, "pool-name"),
     el("div", { class: "badges" }, ...badges(v.badges), el("span", { class: "meta" }, [v.progress, v.next].filter(Boolean).join(" · "))),
     el("p", { class: "journey-line" }, m.journey(v)),
-    seal(m.SEAL_POOL),
+    ...coinResultEls(v),
     h2("Money inside this coin"),
     bars(v),
     note("Dollars, as CoinGecko reports them. One bar per check-in; nothing joins them."),
     h2("Comparison coins"),
+    ...lookalikeEls(v),
     p(v.lookalikes
-      ? `${v.lookalikes} similar ${v.lookalikes === 1 ? "coin" : "coins"} that did not trend ${v.lookalikes === 1 ? "was" : "were"} picked for this one (up to three). Their names and readings are published after the final count on 15 Dec.`
+      ? `${v.lookalikes} similar ${v.lookalikes === 1 ? "coin" : "coins"} that did not trend ${v.lookalikes === 1 ? "was" : "were"} picked for this one (up to three), at the moment it joined.${m.coinResult(data.coins, v.address) ? "" : " Their names and readings are published with this coin’s result."}`
       : "No comparison coins are recorded for this coin."),
     h2("When it joined the list"),
     ledger([
@@ -506,8 +542,9 @@ function beforeResult() {
     note("If the final count fails, we will say the answer is still pending."),
     h2("What we are following"),
     counts(),
-    h2("Why there is no running score"),
-    p("A score that moves every hour tempts people to stop the moment it looks good. We fixed the rules before any data came in, and the answer is counted once."),
+    h2("After 15 Dec: answers every day"),
+    rollingEl(),
+    p("Window 1 is counted once, exactly as written on 8 Dec. From 15 Dec a second window follows rules fixed on 12 Dec: each coin’s result when its 72 hours end, a scoreboard every day, and a firm answer only at three fixed checks."),
     p(inLink("#method", "Read how we measure it", "right")),
     h2("Timeline (UTC)"),
     ledger([
@@ -544,6 +581,8 @@ function afterResult(row) {
       "One short window, not repeated. It shows what happened, not why.",
       "The share of coins with unknown results is not shown on this page.",
     ]),
+    h2("After 15 Dec: answers every day"),
+    rollingEl(),
     h2("Cite this"),
     el("p", { class: "cite" }, r.citation),
     copyButton("Copy citation", `${r.citation} ${location.origin}${location.pathname}#finding`),
@@ -576,6 +615,8 @@ function methodView() {
       step("Count once", "A coin counts as having lost most of its money if, at the same check-in, both the pool’s money and the coin’s total across all its pools are at 20% or less of the starting reading. This is counted in one run on 15 Dec."),
     ]),
     p("A claim either way needs at least 100 comparisons and a margin of error that excludes zero. Otherwise the result is labelled “too early to say” or “no clear difference”."),
+    h2("From 15 Dec: rolling answers"),
+    p("A second window opens on 15 Dec at 01:15 UTC. Each coin’s result, with its comparison coins, is published when its 72 hours end. A scoreboard is written every day. A firm yes or no needs 148 comparisons, worked out from a power calculation, and is checked only at 74, 111 and 148, with a stricter margin at the early checks so daily looking cannot produce a false alarm."),
     h2("Until the final count"),
     p("No coin is given a result and no comparison is computed. You see raw dollar readings for trending coins, and only the number of comparison coins. A reader can still work out one coin’s own change from its readings."),
     h2("What the labels mean"),
@@ -602,6 +643,7 @@ function methodView() {
     note("One bug fix to the collector came after the rules were locked and before we started watching; it changed no threshold, group or definition."),
     p(outLink(`${REPO}/blob/main/docs/METHODOLOGY.md`, "Full method and change log")),
     p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-07.md`, "Rule change of 7 Dec, which wins where they differ")),
+    p(outLink(`${REPO}/blob/main/docs/METHODOLOGY_AMENDMENT_2026-12-12_ROLLING.md`, "Rolling rules of 12 Dec, for window 2 onward")),
     glossary(),
   ];
 }
@@ -681,7 +723,7 @@ async function readBoard() {
   }
 }
 
-const snapshot = () => JSON.stringify([data.board, data.result].map((d) => (d === undefined ? "loading" : d)));
+const snapshot = () => JSON.stringify([data.board, data.result, data.coins, data.scoreboard].map((d) => (d === undefined ? "loading" : d)));
 
 // A failed refresh keeps the rows already shown; a failed heartbeat says so.
 async function load() {
@@ -697,6 +739,8 @@ async function load() {
     one("board", readBoard),
     one("result", () => read(resultUrl(SUPABASE_URL))),
     one("status", () => read(statusUrl(SUPABASE_URL))),
+    one("coins", () => read(coinsUrl(SUPABASE_URL))),
+    one("scoreboard", () => read(scoreboardUrl(SUPABASE_URL))),
   ]);
   header();
   // Do not redraw under someone who is typing.
