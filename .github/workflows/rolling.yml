@@ -1,0 +1,27 @@
+name: rolling
+# Rolling rules v1 (docs/METHODOLOGY_AMENDMENT_2026-12-12_ROLLING.md): publish coin
+# results every hour and the scoreboard once a day (first run at or after 01:15 UTC).
+# The script refuses before 15 Dec 2026 01:15 UTC. Needs the repository secret
+# SCORING_DB_URL (the same one the 15 Dec scoring run uses).
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rolling
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_rolling.py tests/test_sequential.py
+      - run: python scripts/rolling_publish.py
+        env:
+          SCORING_DB_URL: ${{ secrets.SCORING_DB_URL }}
