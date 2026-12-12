@@ -123,3 +123,11 @@ Review these after. Each line: what, then why.
 - No outcome is shown: nothing compares a reading with another (amendment item 6). Tests check the progress text carries no outcome words and no percentages.
 - Badge reworded to "Counted once, on 15 Dec 2026, 01:15 UTC" with a clock icon, plus one line on why we wait (rules fixed 8 Dec, one count). Meta descriptions follow.
 - No Gemini review: the gemini-bridge is not reachable from the cloud session; the change touches site/ and tests only.
+
+## 31. Rolling rules v1 (12 Dec 2026)
+- **Owner's instruction (12 Dec, 07:57 and 07:59 UTC):** build the rolling-answers rules, with window 2 opening 15 Dec and window 1 kept separate; and make them a proper sequential design (power calculation, alpha spending, a Solana memo fingerprint).
+- **Written:** `docs/METHODOLOGY_AMENDMENT_2026-12-12_ROLLING.md` (items 1 to 15), `analysis/sequential.py` (power and Lan-DeMets O'Brien-Fleming boundaries, by numerical integration, checked against gsDesign's published values in `tests/test_sequential.py`), `RULES.md` (what is in force). Review that led here: `docs/RULES_REVIEW_2026-12-12.md`.
+- **Window 1 untouched**, except that `scripts/score.py` now reads window-1 rows only (`t0 <= 11 Dec 23:59:59 UTC`), so window-2 rows written after 15 Dec 01:15 UTC can't enter the count or its snapshot hash. Allowed by item 4 (committed before 12 Dec 23:59 UTC, implements item 2). The scored figures were already window-1 only (`in_window`).
+- **No outcome viewed:** window 1 is sealed; window 2 has no data. Power inputs use assumptions and one count (78 lookalikes for 27 sets), not outcomes.
+- **statsmodels not used:** the package index can't be reached from this session; the same formula (Cohen's h, NormalIndPower) is written with the standard library and tested by hand values.
+- **Gemini review:** not done; the gemini-bridge runs only on the owner's machine.

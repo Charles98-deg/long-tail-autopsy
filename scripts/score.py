@@ -33,23 +33,24 @@ from analysis.scoring import (Check, Event, Pool, in_run_window, result_row,  # 
 
 EVENTS_SQL = """
 select event_id, pool, rank, dex_id, run_id, t0, l0::text, t0_value::text, w::text, grp
-from collector.events where kind = 'scheduled' order by event_id"""
+from collector.events where kind = 'scheduled' and t0 <= '2026-12-11T23:59:59Z' order by event_id"""
 
 CONTROLS_SQL = """
 select c.event_id, c.list, c.pool, c.selection_run_id, c.censored_run_id,
        c.l0::text, c.t0_value::text, c.w::text
 from collector.controls c join collector.events e using (event_id)
-where e.kind = 'scheduled' order by c.event_id, c.list, c.pool"""
+where e.kind = 'scheduled' and e.t0 <= '2026-12-11T23:59:59Z' order by c.event_id, c.list, c.pool"""
 
 CHECKS_SQL = """
 select k.event_id, k.subject_kind, k.pool, k.offset_h, k.due_at, k.state, k.taken_at,
        k.l::text, k.t::text, k.l_status, k.t_status
 from collector.checks k join collector.events e using (event_id)
-where e.kind = 'scheduled' order by k.event_id, k.pool, k.offset_h"""
+where e.kind = 'scheduled' and e.t0 <= '2026-12-11T23:59:59Z' order by k.event_id, k.pool, k.offset_h"""
 
 FULL_RUNS_SQL = """
 select run_id from collector.runs where kind = 'scheduled' and pages_ok = 15 order by run_id"""
 
+# Window 1 only (item 2; rolling rules item 2): window-2 rows never reach this count.
 RESULT_EXISTS_SQL = "select count(*) from public.result_rows"
 
 
