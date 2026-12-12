@@ -136,9 +136,10 @@ const amount = (n) => (Number.isFinite(n)
 export function lines(check) {
   const out = [];
   const { coin, mint, pool, holders } = check;
+  const failed = (part) => `Could not read this from Solana just now${check.errors?.[part] ? ` (${check.errors[part]})` : ""}.`;
   const name = coin?.coinSymbol ?? "this coin";
   if (mint === null) {
-    out.push({ label: `Can anyone make more ${name}?`, value: "Could not read this from Solana just now." });
+    out.push({ label: `Can anyone make more ${name}?`, value: failed("mint") });
   } else if (mint) {
     out.push(mint.mintAuthority
       ? { label: `Can anyone make more ${name}?`, value: `Yes. The address ${shortAddr(mint.mintAuthority)} can still create more coins.`, warn: true }
@@ -149,12 +150,12 @@ export function lines(check) {
     if (mint.permanentDelegate)
       out.push({ label: "Can anyone move holders’ coins without asking?", value: `Yes. The address ${shortAddr(mint.permanentDelegate)} can.`, warn: true });
   }
-  if (holders === null) out.push({ label: "Share held by the 10 biggest holders", value: "Could not read this from Solana just now." });
+  if (holders === null) out.push({ label: "Share held by the 10 biggest holders", value: failed("holders") });
   else if (holders) {
     const why = holders.poolLeftOut ? "the pool itself left out" : "this may include the pool itself";
     out.push({ label: "Share held by the 10 biggest holders", value: `${holders.share.toFixed(1)}% of all coins (${why}).`, warn: holders.share >= 50 });
   }
-  if (pool === null) out.push({ label: "Money in the pool, read on Solana", value: "Could not read this from Solana just now." });
+  if (pool === null) out.push({ label: "Money in the pool, read on Solana", value: failed("pool") });
   else if (pool === "shared") out.push({ label: "Money in the pool, read on Solana", value: "This exchange keeps many pools’ coins in shared accounts, so this one pool cannot be read on its own yet." });
   else if (pool) {
     const agree = Number.isFinite(pool.gap)
@@ -177,7 +178,7 @@ export const readAt = (ms) => utc(new Date(ms).toISOString());
 
 /** One JSON-RPC call, trying each public node in turn. */
 export async function rpc(method, params, fetchFn = fetch) {
-  let last;
+  const why = [];
   for (const url of RPCS) {
     try {
       const res = await fetchFn(url, {
@@ -192,13 +193,14 @@ export async function rpc(method, params, fetchFn = fetch) {
       if (!("result" in (json ?? {}))) throw new Error("no result");
       return json.result;
     } catch (e) {
-      last = e;
+      why.push(`${new URL(url).hostname}: ${e?.name === "TimeoutError" ? "no answer in time" : e?.message === "Failed to fetch" ? "could not connect" : e?.message ?? "error"}`);
     }
   }
-  throw last ?? new Error("no node answered");
+  throw new Error(why.join("; ") || "no node answered");
 }
 
-const settle = (p) => p.then((v) => v, () => undefined);
+// Resolves to the value, or undefined on failure; failures are kept in `errors` for the page.
+const settle = (p, errors, part) => p.then((v) => v, (e) => { if (errors) errors[part] = String(e?.message ?? e).slice(0, 160); return undefined; });
 
 /**
  * Everything the panel needs, for one pool. Never throws: a part that cannot be read is null.
@@ -217,11 +219,12 @@ export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now
   if (!coin) return { failed: true };
 
   const parsed = { encoding: "jsonParsed" };
+  const errors = {};
   const [mintRes, coinSideRes, quoteSideRes, largestRes] = await Promise.all([
-    settle(rpc("getAccountInfo", [coin.mint, parsed], fetchFn)),
-    settle(rpc("getTokenAccountsByOwner", [poolAddress, { mint: coin.mint }, parsed], fetchFn)),
-    settle(rpc("getTokenAccountsByOwner", [poolAddress, { mint: coin.quoteMint }, parsed], fetchFn)),
-    settle(rpc("getTokenLargestAccounts", [coin.mint], fetchFn)),
+    settle(rpc("getAccountInfo", [coin.mint, parsed], fetchFn), errors, "mint"),
+    settle(rpc("getTokenAccountsByOwner", [poolAddress, { mint: coin.mint }, parsed], fetchFn), errors, "pool"),
+    settle(rpc("getTokenAccountsByOwner", [poolAddress, { mint: coin.quoteMint }, parsed], fetchFn), errors, "pool"),
+    settle(rpc("getTokenLargestAccounts", [coin.mint], fetchFn), errors, "holders"),
   ]);
 
   const mint = mintRes === undefined ? null : mintFacts(mintRes?.value) ?? null;
@@ -235,10 +238,10 @@ export async function checkOnSolana(poolAddress, fetchFn = fetch, now = Date.now
   const largest = largestRes?.value;
   if (Array.isArray(largest) && mint) {
     const addrs = largest.map((a) => a?.address).filter(isAddress);
-    const ownersRes = addrs.length ? await settle(rpc("getMultipleAccounts", [addrs, parsed], fetchFn)) : { value: [] };
+    const ownersRes = addrs.length ? await settle(rpc("getMultipleAccounts", [addrs, parsed], fetchFn), errors, "owners") : { value: [] };
     const owners = ownersOf(addrs, ownersRes?.value);
     const poolAccounts = [...(coinSide?.addresses ?? []), ...(quoteSide?.addresses ?? [])];
     holders = topHolders(largest, owners, poolAddress, poolAccounts, mint.supply);
   }
-  return { coin, mint, pool, holders, at: now() };
+  return { coin, mint, pool, holders, errors, at: now() };
 }
