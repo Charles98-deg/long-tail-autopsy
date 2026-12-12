@@ -544,7 +544,7 @@ function beforeResult() {
     counts(),
     h2("After 15 Dec: answers every day"),
     rollingEl(),
-    p("Window 1 is counted once, exactly as written on 8 Dec. From 15 Dec a second window follows rules fixed on 12 Dec: each coin’s result when its 72 hours end, a scoreboard every day, and a firm answer only at three fixed checks."),
+    p("The coins above are still counted once, on 15 Dec, exactly as the rules of 8 Dec say. The second window never mixes with them."),
     p(inLink("#method", "Read how we measure it", "right")),
     h2("Timeline (UTC)"),
     ledger([
