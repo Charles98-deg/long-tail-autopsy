@@ -174,7 +174,12 @@ const amount = (n) => (Number.isFinite(n)
 export function lines(check) {
   const out = [];
   const { coin, mint, pool, holders } = check;
-  const failed = (part) => `Could not read this from Solana just now${check.errors?.[part] ? ` (${check.errors[part]})` : ""}.`;
+  const failed = (part) => {
+    const why = check.errors?.[part];
+    if (why && why.split("; ").every((w) => /: (refused|busy)$/.test(w)))
+      return "The free public Solana nodes would not answer this just now. Try again later.";
+    return `Could not read this from Solana just now${why ? ` (${why})` : ""}.`;
+  };
   const name = coin?.coinSymbol ?? "this coin";
   if (mint === null) {
     out.push({ label: `Can anyone make more ${name}?`, value: failed("mint") });
@@ -206,6 +211,9 @@ export function lines(check) {
       value: `${amount(pool.quoteAmount)} ${coin.quoteSymbol} and ${amount(pool.coinAmount)} ${name}, about ${money(pool.chainUsd) ?? "—"} at CoinGecko’s prices. ${agree}`,
       warn: Number.isFinite(pool.gap) && Math.abs(pool.gap) >= 0.05,
     });
+    const all = mint && mint.decimals !== null ? Number(mint.supply) / 10 ** mint.decimals : NaN;
+    if (all > 0 && Number.isFinite(pool.coinAmount))
+      out.push({ label: `Share of all ${name} inside the pool`, value: `${Math.min(100, (pool.coinAmount / all) * 100).toFixed(1)}%. The rest is held outside it.` });
   }
   return out;
 }

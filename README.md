@@ -78,7 +78,8 @@ node, in the visitor's browser. Read-only: no wallet, no signature, no fee, no k
 |---|---|---|
 | Can anyone make more of this coin? | `getAccountInfo` on the coin's mint, `jsonParsed` | `mintAuthority`: empty means nobody can |
 | Can anyone freeze holders' coins? | same call | `freezeAuthority`; for newer Token-2022 coins also a `permanentDelegate` |
-| Share held by the 10 biggest holders | `getTokenLargestAccounts`, then `getMultipleAccounts` for the owners | the 20 biggest token accounts, grouped by owner, with the pool's own accounts left out |
+| Share held by the 10 biggest holders | `getTokenLargestAccounts`, then `getMultipleAccounts` for the owners | the 20 biggest token accounts, grouped by owner, with the pool's own accounts left out. Free public nodes often refuse this question; the line then says so |
+| Share of all coins inside the pool | the mint's supply and the pool's coin vault, from the calls above | how much of the coin sits in the pool and how much is held outside it |
 | Money in the pool, read on Solana | `getAccountInfo` on the pool account, then `getMultipleAccounts` on its two vaults | the pool's own bytes say where it keeps its two coins; the vault balances are what it really holds, valued at CoinGecko's prices and set beside CoinGecko's `reserve_in_usd` |
 
 One CoinGecko call (GeckoTerminal's keyless `/networks/solana/pools/{address}`) says which coin the

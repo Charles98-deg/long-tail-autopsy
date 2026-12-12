@@ -163,6 +163,7 @@ describe("the words on the page", () => {
       "No.",
       "30.0% of all coins (the pool itself left out).",
       "99 SOL and 10M CAT, about $19,900 at CoinGecko’s prices. CoinGecko shows $20,000: the two agree within 5%.",
+      "1.0%. The rest is held outside it.", // 10M of 1,000M
     ]);
     expect(l.some((x) => x.warn)).toBe(false);
   });
@@ -180,9 +181,13 @@ describe("the words on the page", () => {
     const l = s.lines({ coin, mint: s.mintFacts(mintValue()), pool: "unknown", holders: null, at: 0 });
     expect(l.at(-1)!.value).toContain("cannot be read on its own");
   });
+  test("refusals by both free nodes read as plain words", () => {
+    const l = s.lines({ coin, mint: null, pool: null, holders: null, errors: { holders: "solana-rpc.publicnode.com: refused; api.mainnet-beta.solana.com: busy" }, at: 0 });
+    expect(l[1].value).toBe("The free public Solana nodes would not answer this just now. Try again later.");
+  });
   test("a failed line says why", () => {
-    const l = s.lines({ coin, mint: null, pool: null, holders: null, errors: { holders: "api.mainnet-beta.solana.com: refused" }, at: 0 });
-    expect(l[1].value).toBe("Could not read this from Solana just now (api.mainnet-beta.solana.com: refused).");
+    const l = s.lines({ coin, mint: null, pool: null, holders: null, errors: { holders: "api.mainnet-beta.solana.com: no answer in time" }, at: 0 });
+    expect(l[1].value).toBe("Could not read this from Solana just now (api.mainnet-beta.solana.com: no answer in time).");
   });
 });
 
