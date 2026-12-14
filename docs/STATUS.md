@@ -13,6 +13,16 @@ Live collector: version 16, deployed 12 Dec 09:49 UTC, identical to commit 95ed3
 11 Dec 23:59) is frozen from 15 Dec 01:00 UTC; window 2 enrols from 15 Dec 01:15 UTC.
 S = 2026-12-08T19:30:01Z. Decisions: `docs/DECISIONS.md`.
 
+## Add the scoring secret (needed before the 15 Dec count)
+`dbcheck` says GitHub Actions has no `SCORING_DB_URL` secret (14 Dec, 18:35 UTC).
+1. Supabase dashboard, project `trending-autopsy`, **Connect**, **Session pooler**, copy the URI
+   (user `postgres.obxkozvwllerfnvrgngh`, host `...pooler.supabase.com`, port 5432) and put the
+   database password in place of `[YOUR-PASSWORD]`. Do not use the `db.<project>.supabase.co`
+   address: it is IPv6 only and GitHub runners cannot reach it.
+2. GitHub repo, **Settings**, **Secrets and variables**, **Actions**, **New repository secret**.
+   Name `SCORING_DB_URL`, value the URI. It must be a repository secret, not an environment secret.
+3. **Actions**, **dbcheck**, **Run workflow**. Green means the count will be able to run.
+
 ## Done
 - Collector: 61 scheduled runs from S to 9 Dec 10:30 UTC, all OK, 15 of 15 list pages each time, 15 to 25 CoinGecko calls per run, 0 high alerts.
 - Health check `scripts/smoke.sh` and the hourly `smoke` GitHub Action (green runs on 8 Dec 19:50 and 9 Dec 04:45).

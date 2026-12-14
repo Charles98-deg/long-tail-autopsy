@@ -1,6 +1,6 @@
 # Progress: what is done, what is not (Long Tail entry)
 
-Updated 14 Dec 2026, 18:10 UTC. Submissions close 15 Dec 2026 around 23:59 UTC (Earn page
+Updated 14 Dec 2026, 18:45 UTC. Submissions close 15 Dec 2026 around 23:59 UTC (Earn page
 countdown read 14 Dec 17:40 UTC: 1 day 6 h 25 min left). Winners named 22 Dec.
 Update this file after every step. `[x]` done, `[ ]` not done, `(you)` only the owner can do it.
 
@@ -26,7 +26,9 @@ Update this file after every step. `[x]` done, `[ ]` not done, `(you)` only the 
 - [x] Rolling publisher tried every 15 min (was hourly) for the same reason.
 - [x] New `dbcheck` workflow tests the `SCORING_DB_URL` secret without reading study data
       (connects, plans every query, checks insert rights and row-level security).
-- [ ] `dbcheck` result on GitHub (runs on the push to main; see `docs/STATUS.md`).
+- [ ] (you) **Add the `SCORING_DB_URL` repository secret.** `dbcheck` ran 3 times on 14 Dec
+      (18:25 to 18:35 UTC) and each time said the secret is not set for GitHub Actions. Without it
+      the 15 Dec count cannot run. Steps in `docs/STATUS.md`. Then run `dbcheck` again.
 - [ ] 15 Dec 01:15 to 06:00 UTC: window-1 count runs and writes the one result row.
       Backup if GitHub drops every try: open Actions, pick `score`, press Run workflow before 06:00 UTC.
       A try that GitHub delays past 06:00 UTC shows red even after a good count; that is not a failure.
