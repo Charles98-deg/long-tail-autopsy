@@ -1,4 +1,6 @@
-# Status (updated 12 Dec 2026, 10:05 UTC)
+# Status (updated 14 Dec 2026, 18:10 UTC)
+
+Done / not-done checklist for the entry: [`PROGRESS.md`](../PROGRESS.md).
 
 **The collector runs by itself every 15 minutes.** Switch it OFF (Supabase SQL editor):
 
@@ -21,6 +23,8 @@ S = 2026-12-08T19:30:01Z. Decisions: `docs/DECISIONS.md`.
 ## Not done
 1. Site has had no code or security review, and was not checked on a real phone or against real data in a browser.
 2. GitHub drawing of the diagrams is unconfirmed: all four pass Mermaid's parser, but my automated browser could not render even trivial diagrams. Please open the architecture page once.
-3. **Before 15 Dec:** the scoring script and the result-figures migration are written (DECISIONS item 27). Still to do: apply the migration in Supabase, add the `SCORING_DB_URL` repository secret for the 15 Dec run, and show the new figures on the answer page.
-4. Solana onchain cross-check: not built.
+3. 15 Dec scoring run: script, result tables and migrations are live (columns checked 14 Dec).
+   The `score` workflow now tries every 10 minutes from 01:15 to 05:55 UTC, and the new
+   `dbcheck` workflow tests the `SCORING_DB_URL` secret without reading study data.
+4. Solana check: built (coin pages, `site/solana.js`, DECISIONS item 32). The top-10 holders line is off.
 5. Lookalike search has not run under load yet (all pools so far were created before S).

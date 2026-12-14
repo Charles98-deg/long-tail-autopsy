@@ -1,0 +1,24 @@
+name: dbcheck
+# Checks that the SCORING_DB_URL secret works before the 15 Dec scoring run:
+# connects, plans (EXPLAIN only) every query of score.py and rolling_publish.py,
+# checks insert rights. Reads no study rows. See scripts/db_check.py.
+on:
+  push:
+    paths:
+      - scripts/db_check.py
+      - .github/workflows/dbcheck.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dbcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python scripts/db_check.py
+        env:
+          SCORING_DB_URL: ${{ secrets.SCORING_DB_URL }}

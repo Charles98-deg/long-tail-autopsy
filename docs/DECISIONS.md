@@ -161,3 +161,18 @@ Review these after. Each line: what, then why.
   tested against the response shapes in Solana's RPC documentation, and the live page is checked
   in a browser after deploy on a pool that is not in the study.
 
+## 33. More scheduled tries for the count and the publisher; a secret check (14 Dec 2026)
+- Seen: between 12 and 14 Dec GitHub ran the hourly `rolling` and `smoke` jobs only 3 times each
+  in about 48 hours. With two scheduled tries, the 15 Dec count could miss its 01:15 to 06:00 UTC window.
+- Done: `score` tries every 10 minutes from 01:15 to 05:55 UTC on 15 Dec; a try after the count
+  stops with "already scored" and now shows green. `rolling` tries every 15 minutes. Both scripts
+  were already insert-once, so extra tries cannot write a row twice. No rule, threshold or query changed.
+  Known side effect, already true with hourly runs: a coin row is frozen when first written, so
+  publishing sooner can show a lookalike as "no drop" where a later run would show "censored".
+  A try that GitHub delays past 06:00 UTC is refused (red) even after a good count; that is not a failure.
+- Added `scripts/db_check.py` and the `dbcheck` workflow: connects with `SCORING_DB_URL`, asks
+  Postgres to plan (EXPLAIN, never run) every read and insert of both scripts, checks insert
+  rights, and checks row-level security does not apply to the role (with RLS on, the count would
+  read 0 rows and be refused on insert, while a plain EXPLAIN still passes).
+  It reads no study rows and never prints the database address.
+- Review: a fresh Claude reviewer read the diff. Gemini did not (its bridge runs only on the owner's laptop).
