@@ -290,12 +290,13 @@ function homeView() {
     el("h2", {}, "The study so far"),
     el("p", { class: "sectionlede" }, "These numbers come straight from our database each time the page loads. On 15 Dec we count every coin once and publish the first results: how many trending coins lost 80% or more of their money within three days, next to similar coins that did not trend."),
     progressEl(all),
-    countdownEl(),
-    seal(m.SEAL_BOARD, "clock"),
-    el("p", { class: "sectionlede" }, m.WHY_WAIT),
+    ...(m.countMissed(Date.now(), data.result)
+      ? [seal(m.PENDING_SEAL, "clock"), el("p", { class: "sectionlede" }, m.PENDING_WHY)]
+      : [countdownEl(), seal(m.SEAL_BOARD, "clock"), el("p", { class: "sectionlede" }, m.WHY_WAIT)]),
     h2("After 15 Dec: answers every day"),
     rollingEl(),
-    el("div", { class: "actions" }, btn("#answer", "See the answer page"), calendarLink()));
+    el("div", { class: "actions" }, btn("#answer", "See the answer page"),
+      ...(Date.now() >= m.COUNT_ENDS ? [] : [calendarLink()])));
   const last = el("section", { class: "block final" },
     el("h2", {}, "Ready to see the track record?"),
     el("p", { class: "sectionlede" }, "Every coin we follow, newest first, with its money at the start and at the latest check."),
@@ -594,9 +595,34 @@ function afterResult(row) {
   ];
 }
 
+function pendingResult() {
+  return [
+    h1("First results: pending"),
+    seal(m.PENDING_SEAL, "clock"),
+    p(m.PENDING_WHY),
+    p("No outcome of these coins has been counted or shown, by us or by anyone."),
+    h2("What we are following"),
+    progressEl(Array.isArray(data.board) ? views() : null),
+    counts(),
+    h2("After 15 Dec: answers every day"),
+    rollingEl(),
+    p(inLink("#method", "Read how we measure it", "right")),
+    h2("Timeline (UTC)"),
+    ledger([
+      ["8 Dec 19:30", "we started watching"],
+      ["11 Dec 23:59", "last day a coin can join"],
+      ["14 Dec 23:59", "last 72-hour check-ins"],
+      ["15 Dec 01:15–06:00", "one-time count window; the count did not run"],
+      ["15 Dec 01:15", "second window opens"],
+    ]),
+    glossary(),
+  ];
+}
+
 function findingView() {
   if (data.result === undefined) return [h1("Answer"), loading("Loading.")];
-  return data.result?.length ? afterResult(data.result[0]) : beforeResult();
+  if (data.result?.length) return afterResult(data.result[0]);
+  return m.countMissed(Date.now(), data.result) ? pendingResult() : beforeResult();
 }
 
 // ---- Method ----

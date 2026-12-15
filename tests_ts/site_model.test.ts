@@ -487,6 +487,7 @@ describe("study progress before the count", () => {
     const open = m.studyProgress([done], NOW);
     expect(m.progressLine(open, NOW)).toBe("New trending coins can still join until 11 Dec, 23:59 UTC. Every coin has finished its 72 hours.");
     expect(m.progressLine(pr, Date.parse("2026-12-15T02:00:00Z"))).toBe("The count runs on 15 Dec between 01:15 and 06:00 UTC. The answer appears on the results page once it finishes.");
+    expect(m.progressLine(pr, Date.parse("2026-12-15T06:00:00Z"))).toBe("The one-time count window was 15 Dec, 01:15 to 06:00 UTC. The answer page says where the result stands.");
     expect(m.progressLine(m.studyProgress([], AFTER_ENTRY), AFTER_ENTRY)).toBe("No trending coin has joined the study yet.");
     expect(m.earlyLine(pr)).toBe("A firm yes or no needs at least 100 trending coins with comparison coins. We have 2, so the 15 Dec result will be published as an early read, with no claim either way.");
   });
@@ -537,5 +538,21 @@ describe("rolling rules v1: coin results, clock, scoreboard", () => {
     const w1 = m.poolView(row({ t0: "2026-12-10T10:00:00Z" }), NOW);
     const w2 = m.poolView(row({ t0: "2026-12-16T10:00:00Z", pool_address: "W2" }), NOW);
     expect(m.studyProgress([w1, w2], NOW).coins).toBe(1);
+  });
+});
+
+describe("missed count (amendment of 7 Dec, item 4)", () => {
+  const before = Date.parse("2026-12-15T05:59:59Z");
+  const after = Date.parse("2026-12-15T06:00:00Z");
+  test("pending only after 06:00 UTC and only with an empty result", () => {
+    expect(m.countMissed(before, [])).toBe(false);
+    expect(m.countMissed(after, [])).toBe(true);
+    expect(m.countMissed(after, [{ label: "x" }])).toBe(false);
+    expect(m.countMissed(after, null)).toBe(false);
+    expect(m.countMissed(after, undefined)).toBe(false);
+  });
+  test("the pending words name no outcome", () => {
+    const words = `${m.PENDING_SEAL} ${m.PENDING_WHY}`.toLowerCase();
+    for (const w of ["drained", "more often", "less often", "difference", "%"]) expect(words.includes(w)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 # Progress: what is done, what is not (Long Tail entry)
 
-Updated 14 Dec 2026, 18:45 UTC. Submissions close 15 Dec 2026 around 23:59 UTC (Earn page
+Updated 15 Dec 2026, 07:40 UTC. Submissions close 15 Dec 2026 around 23:59 UTC (Earn page
 countdown read 14 Dec 17:40 UTC: 1 day 6 h 25 min left). Winners named 22 Dec.
 Update this file after every step. `[x]` done, `[ ]` not done, `(you)` only the owner can do it.
 
@@ -29,10 +29,14 @@ Update this file after every step. `[x]` done, `[ ]` not done, `(you)` only the 
 - [ ] (you) **Add the `SCORING_DB_URL` repository secret.** `dbcheck` ran 3 times on 14 Dec
       (18:25 to 18:35 UTC) and each time said the secret is not set for GitHub Actions. Without it
       the 15 Dec count cannot run. Steps in `docs/STATUS.md`. Then run `dbcheck` again.
-- [ ] 15 Dec 01:15 to 06:00 UTC: window-1 count runs and writes the one result row.
+- [ ] 15 Dec 01:15 to 06:00 UTC: window-1 count. **Did not run.** GitHub started none of the 29 tries,
+      and the secret was still missing at the last check (14 Dec 18:00 UTC). Under amendment item 4 the
+      window-1 result is now stated as pending; it is not counted later.
       Backup if GitHub drops every try: open Actions, pick `score`, press Run workflow before 06:00 UTC.
       A try that GitHub delays past 06:00 UTC shows red even after a good count; that is not a failure.
-- [ ] After the count: check the answer page and the README results section show it.
+- [x] Site change for the pending state: branch `pending-15dec` (tests pass). Not on the live site yet.
+- [ ] (you) Merge `pending-15dec` so the live site stops saying the count is coming.
+- [ ] Window 2 coin results (from about 18 Dec) still need the secret and GitHub's timed jobs to fire.
 
 ## Product
 - [x] Tracker, coin pages, answer page, how-it-works page.

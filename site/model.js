@@ -161,6 +161,12 @@ export function nextTrail(trail, hash, max = 50) {
 
 // The day the one answer is counted. The same moment the lock badge names.
 export const ANSWER_AT = Date.parse("2026-12-15T01:15:00Z");
+// End of the one scoring window (amendment of 7 Dec, item 4). After it, with no result row,
+// the window-1 result is stated as pending; scripts/score.py refuses to run later.
+export const COUNT_ENDS = Date.parse("2026-12-15T06:00:00Z");
+export const countMissed = (now, rows) => now >= COUNT_ENDS && Array.isArray(rows) && rows.length === 0;
+export const PENDING_SEAL = "Window 1 result: pending since 15 Dec 2026, 06:00 UTC";
+export const PENDING_WHY = "The one-time count was due on 15 Dec between 01:15 and 06:00 UTC and did not run, because of a setup fault on our side: the scoring job had no access to our database. The rules we fixed before any data say that if this count fails, the result is stated as pending (amendment of 7 Dec, item 4). We will not count these coins later, because a count run after the fixed time would break those rules.";
 
 export function countdown(now) {
   const left = ANSWER_AT - now;
@@ -308,6 +314,7 @@ export function studyProgress(views, now) {
 
 // One plain line on where the study stands. Words only about time and counts.
 export function progressLine(p, now) {
+  if (now >= COUNT_ENDS) return "The one-time count window was 15 Dec, 01:15 to 06:00 UTC. The answer page says where the result stands.";
   if (now > ANSWER_AT) return "The count runs on 15 Dec between 01:15 and 06:00 UTC. The answer appears on the results page once it finishes.";
   if (!p.coins) return "No trending coin has joined the study yet.";
   const join = p.entryOpen ? "New trending coins can still join until 11 Dec, 23:59 UTC." : "No new coins join after 11 Dec, 23:59 UTC.";
